@@ -63,6 +63,8 @@ label.f{display:block;margin:10px 0 4px;color:var(--mu);font-size:13px;text-tran
 .hero{position:relative;padding:18px 12px 6px;text-align:center}
 .hero img{width:min(84%,460px);margin:22px auto 8px;display:block;filter:drop-shadow(0 2px 10px rgba(0,0,0,.45))}
 .hero .hb{position:absolute;top:10px;border:0;background:transparent;width:52px;height:52px;padding:0}
+.cpill{display:inline-flex;align-items:center;gap:6px;margin:0 auto 4px;padding:4px 12px;min-height:30px;border-radius:999px;font-size:13px;font-weight:600;background:rgba(0,0,0,.45);border:1px solid var(--bd);color:#f4efe6}
+.cpill.ok{border-color:rgba(79,211,107,.5)}.cpill.bad{border-color:rgba(255,90,78,.6)}
 .hero .hb .ic{width:30px;height:30px;filter:drop-shadow(0 1px 4px rgba(0,0,0,.6))}
 .dot{position:absolute;top:10px;right:9px;width:11px;height:11px;border-radius:50%;background:#ffb02e;box-shadow:0 0 6px #ffb02e}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:150px 14px 0}
@@ -153,6 +155,8 @@ pre.rh{white-space:pre;line-height:1.45}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#111114;border:1px solid var(--bd);width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
 .sheet h2{margin:0 0 10px}
+.nov h3{margin:14px 4px 6px;color:var(--gold);font-size:15px}
+.nov ul{margin:0;padding-left:22px}.nov li{margin:0 0 8px;line-height:1.4}
 @media(min-width:700px){.ov{align-items:center}.sheet{border-radius:22px}}
 .drawer{position:fixed;inset:0 auto 0 0;width:min(300px,84vw);background:#0d0d10;border-right:1px solid var(--bd);z-index:21;padding:calc(18px + env(safe-area-inset-top)) 12px 18px;overflow:auto}
 .drawer img{width:80%;margin:6px auto 18px;display:block}
@@ -250,7 +254,7 @@ async function boot(){
   }catch(e){dbh=null;store='ls';try{const r=localStorage.getItem(LS);if(r)S=JSON.parse(r)}catch(x){}}
   migrate();
   try{if(navigator.storage&&navigator.storage.persist){persisted=await navigator.storage.persisted();if(!persisted)persisted=await navigator.storage.persist()}}catch(e){}
-  render();Cloud.boot();audGc();keepAwake();
+  render();Cloud.boot();audGc();keepAwake();novedades(true);
 }
 async function audGc(){
   if(!dbh)return;try{const used=new Set();Object.values(S.songs).forEach(s=>[s.reh,s.grp].forEach(l=>l.rec.forEach(r=>used.add(r.id))));
@@ -287,22 +291,23 @@ const Cloud={st:'off',user:null,err:'',fb:null,auth:null,db:null,subs:[],ready:{
     const [a,au,fs]=await Promise.all([import(u('app')),import(u('auth')),import(u('firestore'))]);
     this.fb=Object.assign({},a,au,fs);return this.fb;
   },
-  set(st,err){this.st=st;this.err=err||'';if(ui.view==='settings'&&!document.querySelector('.ov'))keep()},
+  set(st,err){this.st=st;this.err=err||'';if(ui.view==='settings'&&!document.querySelector('.ov'))keep();const p=document.getElementById('cpill');if(p)p.outerHTML=cloudPill()},
   boot(){
     if(S.meta.cloud)this.start();
     window.addEventListener('online',()=>{if(S.meta.cloud&&(this.st==='offline'||this.st==='error'))this.start();else this.kick()});
     window.addEventListener('offline',()=>{if(this.st==='on'||this.st==='loading')this.set('offline')});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')this.reconnect()});
   },
   async start(){
     if(this.auth)return;
-    if(!navigator.onLine){this.set('offline');return}
+    if(!navigator.onLine){this.set('offline');this.retry();return}
     this.set('loading');
     try{
-      const f=await this.sdk(),app=f.initializeApp(FB_CFG);
+      const f=await this.sdk(),app=this.app||(this.app=f.initializeApp(FB_CFG));
       this.auth=f.getAuth(app);this.db=f.getFirestore(app);
       f.getRedirectResult&&f.getRedirectResult(this.auth).catch(e=>this.set('signedout',this.why(e)));
       f.onAuthStateChanged(this.auth,u=>this.onUser(u));
-    }catch(e){this.auth=null;this.set(navigator.onLine?'error':'offline',navigator.onLine?'No se pudo conectar con la nube.':'')}
+    }catch(e){this.auth=null;this.set(navigator.onLine?'error':'offline',navigator.onLine?'No se pudo conectar con la nube.':'');this.retry()}
   },
   why(e){const c=(e&&e.code)||'';
     if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return'';
@@ -356,7 +361,14 @@ const Cloud={st:'off',user:null,err:'',fb:null,auth:null,db:null,subs:[],ready:{
       this.subs.push(f.onSnapshot(q,snap=>this.onSnap(k,snap),e=>{this.set(navigator.onLine?'error':'offline',this.why(e));this.unsub();this.retry()}));
     });
   },
-  retry(){clearTimeout(this.retryT);this.retryT=setTimeout(()=>{if(this.user&&this.st!=='on'&&navigator.onLine)this.onUser(this.user)},30000)},
+  retry(){clearTimeout(this.retryT);this.retryT=setTimeout(()=>this.reconnect(),30000)},
+  // vuelve a intentar sin que el usuario haga nada (cada 30 s y al volver a la app)
+  reconnect(){
+    if(!S.meta.cloud||this.st==='on'||this.st==='loading'||this.st==='notmember')return;
+    if(!navigator.onLine){this.set('offline');this.retry();return}
+    if(!this.auth){this.start();return}
+    if(this.user)this.onUser(this.user);
+  },
   onSnap(k,snap){
     let n=0,maxTs=S.meta.ts[k]||0;
     snap.docChanges().forEach(ch=>{
@@ -621,10 +633,16 @@ function nextEvCard(){
   const d=dparts(e.date);
   return '<div class="evc" data-a="open-ev" data-id="'+e.id+'"><div class="datebox"><small>'+d.wd+'</small><b>'+d.d+'</b><small>'+d.m+'</small></div><div class="info"><div style="font-weight:700;font-size:17px">'+esc(e.name||'Evento')+'</div>'+(e.place?'<div>'+ic('pin')+esc(e.place)+'</div>':'')+(e.time?'<div>'+ic('clock')+esc(e.time)+' hs</div>':'')+'<div><button class="link" data-a="ics" data-id="'+e.id+'">'+ic('calplus')+' Agregar a mi agenda</button></div></div>'+ic('chev')+'</div>';
 }
+/* estado de la nube en el Inicio */
+function cloudPill(){
+  if(!S.meta.cloud)return '<span id="cpill" hidden></span>';
+  const st=Cloud.st,[c,t]=st==='on'?['ok','☁️ Nube conectada']:st==='loading'||!st?['','☁️ Conectando…']:st==='offline'?['bad','📴 Sin señal · reintentando']:st==='signedout'?['bad','⚠️ Nube: tocá para entrar']:st==='notmember'?['bad','⚠️ Nube: sin permiso']:['bad','⚠️ Nube desconectada · reintentando'];
+  return '<button id="cpill" class="cpill '+c+'" data-a="nav" data-v="settings">'+t+'</button>';
+}
 function homeView(){
   const list=songs().sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||byTitle(a,b)).slice(0,5);
   const T=(v,i,t,on)=>'<button data-a="nav" data-v="'+v+'" class="'+(on?'on':'')+'">'+ic(i)+'<span>'+t+'</span></button>';
-  return '<div class="hero"><button class="hb" style="left:8px" data-a="drawer" aria-label="Menú">'+ic('menu')+'</button><button class="hb" style="right:8px" data-a="alerts" aria-label="Avisos">'+ic('bell')+(alerts().length?'<span class="dot"></span>':'')+'</button><img src="albores-logo.png" alt="ALBORES"></div>'
+  return '<div class="hero"><button class="hb" style="left:8px" data-a="drawer" aria-label="Menú">'+ic('menu')+'</button><button class="hb" style="right:8px" data-a="alerts" aria-label="Avisos">'+ic('bell')+(alerts().length?'<span class="dot"></span>':'')+'</button><img src="albores-logo.png" alt="ALBORES">'+cloudPill()+'</div>'
   +'<div class="tiles">'+T('songs','music','Repertorio',true)+T('events','cal','Eventos')+T('setlist','list','Setlist')+T('contacts','users','Contactos')+'</div>'
   +'<div class="card"><h2>'+ic('music')+'<span>Repertorio</span><button class="rb" data-a="nav" data-v="songs" data-focus="1" aria-label="Buscar">'+ic('search')+'</button><button class="rb" data-a="filter" aria-label="Filtrar">'+ic('filter')+'</button></h2>'
   +(list.length?list.map(songRow).join('')+'<button class="link" style="margin:6px 4px" data-a="nav" data-v="songs">Ver todas ('+songs().length+') →</button>':'<div class="empty">Todavía no cargaste canciones.<br>Tocá <b>+</b> o cargá un respaldo desde Ajustes.</div>')+'</div>'
@@ -690,6 +708,7 @@ function settingsView(){
   +'<div class="card" style="margin:0 0 14px"><h2>'+ic('share')+'<span>Respaldo</span></h2><p class="mu" style="margin:0 4px 10px">Todo se guarda en este aparato'+(Cloud.st==='on'?' y en la nube del grupo':'')+(persisted?' (protegido)':'')+'. '+(lb?'Último respaldo: '+esc(new Date(lb).toLocaleDateString('es-AR',{day:'numeric',month:'short'}))+'.':'Todavía no hiciste ningún respaldo.')+'</p><button class="pri" style="width:100%" data-a="backup">Hacer o cargar un respaldo</button></div>'
   +'<div class="card" style="margin:0 0 14px"><h2>'+ic('users')+'<span>Contactos</span></h2><button style="width:100%" data-a="nav" data-v="contacts">Integrantes, staff y contactos de eventos</button></div>'
   +(!isStandalone()?'<div class="card" style="margin:0 0 14px"><h2>'+ic('dl')+'<span>Instalar</span></h2>'+(installEv?'<button class="pri" style="width:100%" data-a="install">Instalar la app en este aparato</button>':isIOS?'<p class="mu" style="margin:0 4px">En iPhone o iPad: tocá <b>Compartir</b> y después <b>Agregar a inicio</b>.</p>':'<p class="mu" style="margin:0 4px">Desde el menú del navegador, elegí <b>Instalar app</b> o <b>Agregar a pantalla de inicio</b>.</p>')+'</div>':'')
+  +'<p><button style="width:100%" data-a="nov">✨ Ver novedades</button></p>'
   +'<div class="card" style="margin:0 0 14px"><h2>'+ic('power')+'<span>Salir</span></h2><p class="mu" style="margin:0 4px 10px">Mientras la app está abierta la pantalla no se apaga. Al salir, el celular vuelve a bloquearse solo.</p><button style="width:100%" data-a="quit">'+ic('power')+' Salir de Albores</button></div>'
   +'<p class="mu" style="text-align:center">Albores · '+songs().length+' canciones · '+events().length+' eventos · '+contacts().length+' contactos'+(store==='error'?'<br>⚠️ Hubo un problema al guardar':'')+'</p>'
   +'</div>'+navBar();
@@ -728,6 +747,32 @@ function editView(){
   +'</div><div class="foot"><button data-a="back">Cancelar</button><button class="pri" data-a="save-song">Guardar</button></div>';
 }
 /* dibujos: puntos en "em" del texto, así acompañan al tamaño de letra */
+/* Novedades: lo más nuevo arriba. Al publicar una versión, sumar aquí lo que cambió (en palabras simples). */
+const NOVE=[
+  {v:'v13',f:'Diciembre 2026',t:['🌞 La pantalla <b>no se apaga</b> mientras la app está abierta. Para que el celular descanse, usá <b>Salir</b> (en el menú ☰ o en Ajustes).',
+    '⠿ Para cambiar el orden de las canciones (evento, Setlist y collage), <b>apoyá el dedo en ⠿ y arrastrá</b>.',
+    '🖍️ Nuevo <b>cuadro resaltador</b>: pinta la letra con un color transparente.',
+    '✏️ Los lápices andan mejor: ya no se selecciona la letra y con <b>dos dedos</b> movés la hoja.',
+    '🎸 <b>Acordes</b> con Do, Re, Mi…: tocá 🎸, elegí el acorde y tocá la sílaba. Se pueden subir o bajar de tono y ocultar.',
+    '☁️ La nube <b>se reconecta sola</b> si al abrir no había señal, y en el Inicio ves si está conectada.',
+    '📣 Y esta pantalla: cada vez que haya algo nuevo, te lo contamos acá.']},
+  {v:'v11',f:'Noviembre 2026',t:['Recuadros, separadores, pegatinas y audio 🎤 marcado en un lugar de la letra.']},
+  {v:'v10',f:'Noviembre 2026',t:['Collages: 2 a 4 canciones una al lado de la otra.']},
+  {v:'v9',f:'Noviembre 2026',t:['Grabaciones de voz en cada letra.']}
+];
+const NK='letras.visto';
+function novedades(auto){
+  let visto=null;try{visto=localStorage.getItem(NK)}catch(e){}
+  const ult=NOVE[0].v;
+  if(auto){
+    if(visto===ult)return;
+    try{localStorage.setItem(NK,ult)}catch(e){}
+    if(!visto&&!songs().length)return; // instalación nueva: no hay nada "nuevo" que contar
+  }
+  const lst=auto?NOVE.slice(0,1):NOVE;
+  const m=modal('<div class="nov"><h2>'+(auto?'✨ Novedades de Albores':'Novedades')+'</h2>'+lst.map(n=>'<h3>'+esc(n.f)+'</h3><ul>'+n.t.map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('')+'<p><button class="pri" style="width:100%" data-close>¡Entendido!</button></p></div>');
+  m.el.querySelector('[data-close]').onclick=m.close;m.el.classList.add('nov-ov');
+}
 const COLORT=['pen','hl','rect','fill','line','tag'];
 const TAGS=['ESTRIBILLO','INTRO','PUENTE','SOLO','FINAL','CORTE','x2','SE REPITE'];
 const tagW=t=>+(String(t).length*0.5+0.7).toFixed(2);
@@ -1275,6 +1320,7 @@ const A={
   color:t=>{ui.color=t.dataset.v;ui.pal=false;keep(true)},
   pal:()=>{ui.pal=!ui.pal;keep(true)},
   quit:()=>quitApp(),
+  nov:()=>novedades(false),
   'ch-pick':t=>{ui.chSel={r:+t.dataset.r,q:t.dataset.q};keep(true)},
   'ch-del':()=>{ui.chSel=ui.chSel==='del'?null:'del';keep(true)},
   'ch-done':()=>{ui.tool='move';ui.chSel=null;keep(true)},

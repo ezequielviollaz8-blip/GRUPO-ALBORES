@@ -2,6 +2,12 @@
 
 Lo más nuevo arriba. El número de versión es el que figura en `sw.js` (`albores-vN`).
 
+## v13 — 2026-12-11 · Novedades y nube más firme
+- Pantallita de **Novedades**: aparece una vez después de cada versión nueva; también en Ajustes → Ver novedades.
+- La nube **se reconecta sola** (cada 30 segundos y al volver a la app) si al abrir no había señal o falló la conexión.
+- El programa de la nube de Google queda **guardado en el aparato**, así conecta aunque la señal sea floja.
+- En el Inicio, un indicador muestra si la nube está conectada.
+
 ## v12 — 2026-12-11 · Pantalla, orden, resaltador y acordes
 - **La pantalla no se apaga** mientras la app está abierta. Botón **Salir** (en el menú ☰ y en Ajustes): guarda todo y deja que el celular se bloquee solo.
 - **Ordenar arrastrando** desde ⠿ en el evento, en la pestaña Setlist y en el collage. Se sacaron las flechitas.

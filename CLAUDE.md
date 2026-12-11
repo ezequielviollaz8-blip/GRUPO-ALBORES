@@ -26,7 +26,7 @@ App de letras de canciones del grupo de folklore **Albores**: repertorio, evento
 ## Para publicar (siempre con el OK del usuario)
 1. Correr las pruebas: `cd tests` y `node correr.js` (la primera vez, `npm install`). Tienen que pasar todas.
 2. Subir el número de `CACHE` en `sw.js` (por ejemplo `albores-v11` → `albores-v12`), si no los celulares no reciben la versión nueva.
-3. Anotar el cambio en `CHANGELOG.md`.
+3. Anotar el cambio en `CHANGELOG.md` y, en palabras simples, en la lista `NOVE` de `index.html` (la pantallita de Novedades que ven los integrantes), con el mismo número de versión.
 4. `git commit` y `git push` a `main`. GitHub Pages publica solo en 1 o 2 minutos: https://ezequielviollaz8-blip.github.io/GRUPO-ALBORES/
 5. Decirle al usuario que **cierre la app del todo y la vuelva a abrir con internet** (a veces hacen falta dos veces).
 
@@ -35,5 +35,6 @@ App de letras de canciones del grupo de folklore **Albores**: repertorio, evento
 - `01-lector.js`: repertorio, toques a los costados, tamaño de letra, centrado, eventos, pantalla completa.
 - `02-nube.js`: dos celulares sincronizando, integrantes, ensayo grupo/mío, grabaciones.
 - `03-collage-y-marcas.js`: collages, recuadros, separadores, pegatinas y audio marcado en la letra.
+- `05-novedades.js`: la pantallita de Novedades aparece una sola vez y se puede volver a ver en Ajustes.
 - `04-pantalla-orden-acordes.js`: pantalla prendida y Salir, ordenar arrastrando, cuadro resaltador y acordes.
 - Al agregar una función nueva, sumarle chequeos a la prueba que corresponda (o una nueva `04-...js`).

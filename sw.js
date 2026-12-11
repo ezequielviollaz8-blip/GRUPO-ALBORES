@@ -1,6 +1,7 @@
 // Guarda la app en el aparato para que abra sin internet.
 // Al publicar cambios, subir el número de versión para que los aparatos los reciban.
-const CACHE = 'albores-v12';
+const CACHE = 'albores-v13';
+const FB = 'albores-firebase'; // el programa de la nube de Google (no cambia entre versiones de la app)
 const FILES = [
   './',
   './index.html',
@@ -19,7 +20,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FB).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -28,7 +29,16 @@ self.addEventListener('activate', e => {
 // si hay internet, actualiza la copia en segundo plano para la próxima vez.
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const u = new URL(req.url);
+  // programa de Firebase: se guarda en el aparato la primera vez y después se usa de ahí
+  if (req.method === 'GET' && u.origin === 'https://www.gstatic.com' && u.pathname.startsWith('/firebasejs/')) {
+    e.respondWith(caches.open(FB).then(async c => {
+      const hit = await c.match(req); if (hit) return hit;
+      const res = await fetch(req); if (res && res.ok) c.put(req, res.clone()); return res;
+    }));
+    return;
+  }
+  if (req.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith(
     caches.open(CACHE).then(async cache => {
       const hit = await cache.match(req, { ignoreSearch: true }) ||

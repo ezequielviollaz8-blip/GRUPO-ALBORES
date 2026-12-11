@@ -49,6 +49,9 @@ const cuantos = p => [...DB.keys()].filter(k => padre(k) === p).length;
   await click(A, '[data-a="cl-in"]'); await sleep(2500);
   ok('A queda sincronizado', (await texto(A, '.card')).includes('Sincronizado'));
   ok('se subieron las canciones y eventos', cuantos('songs') === 10 && cuantos('events') === 2, cuantos('songs') + ' / ' + cuantos('events'));
+  await click(A, '.nav [data-v="home"]');
+  ok('el Inicio muestra "Nube conectada"', (await texto(A, '#cpill')).includes('Nube conectada'));
+  await click(A, '.nav [data-v="settings"]');
 
   // B no habilitado → A lo suma → B baja todo
   await click(B, '.nav [data-v="settings"]'); await click(B, '[data-a="cl-in"]'); await sleep(800);
