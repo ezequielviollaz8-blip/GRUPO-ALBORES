@@ -20,6 +20,7 @@ App de letras de canciones del grupo de folklore **Albores**: repertorio, evento
   - Colecciones: `songs`, `events`, `contacts`, `members/{email}`, `audio/{id}` y, por usuario, `users/{uid}/mine/{songId}` y `users/{uid}/audio/{id}`.
   - Lo compartido se guarda con `save()` (campo `upd`); lo personal (mi ensayo, favoritas, tamaño de letra) con `saveMine()` (campo `mupd`). Gana la versión más nueva.
 - Cada letra tiene tres versiones: **Limpia**, **Grupo** (`s.grp`, compartida) y **Mía** (`s.reh`, personal). Dibujos, pegatinas, recuadros y marcas 🎤 van en `draw` de cada versión, en unidades "em" para que acompañen al tamaño de letra.
+- **Acordes**: en la canción, `s.ch=[{l,c,r,q}]` (renglón, letra, nota 0-11 con 0 = Do, tipo) y tono `s.key={r,m}`. Siempre cifrado Do, Re, Mi… (nunca C, D, E). Mostrar u ocultar es personal (`localStorage letras.acordes`).
 - Un **collage** es una canción con `combo: [ids]` (2 a 4 canciones).
 
 ## Para publicar (siempre con el OK del usuario)
@@ -34,4 +35,5 @@ App de letras de canciones del grupo de folklore **Albores**: repertorio, evento
 - `01-lector.js`: repertorio, toques a los costados, tamaño de letra, centrado, eventos, pantalla completa.
 - `02-nube.js`: dos celulares sincronizando, integrantes, ensayo grupo/mío, grabaciones.
 - `03-collage-y-marcas.js`: collages, recuadros, separadores, pegatinas y audio marcado en la letra.
+- `04-pantalla-orden-acordes.js`: pantalla prendida y Salir, ordenar arrastrando, cuadro resaltador y acordes.
 - Al agregar una función nueva, sumarle chequeos a la prueba que corresponda (o una nueva `04-...js`).

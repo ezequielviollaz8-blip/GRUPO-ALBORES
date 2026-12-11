@@ -63,6 +63,15 @@ async function abrirCancion(pg, id) {
   await click(pg, `#res [data-a="open"][data-id="${id}"]`);
 }
 
+// arrastra la fila 'de' hasta el lugar 'a' tomándola del ⠿
+async function arrastrar(pg, de, a, lista = '.sortl') {
+  await pg.evaluate(s => { const l = document.querySelector(s); if (l) l.scrollIntoView({ block: 'center' }); }, lista); await sleep(150);
+  const filas = await pg.$$(lista + ' > .item'); const g = await (await filas[de].$('.grip')).boundingBox();
+  const d = await filas[a].boundingBox(), y = d.y + d.height / 2 + (a > de ? 8 : -8);
+  await pg.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await pg.mouse.down();
+  await pg.mouse.move(g.x + g.width / 2, y, { steps: 10 }); await pg.mouse.up(); await sleep(300);
+}
+
 async function terminar(b, srv, pags) {
   for (const pg of pags) ok('sin errores de la app en ' + (pg.nombre || 'el celular'), !pg.errores.length, pg.errores.join(' | ') || undefined);
   await b.close(); srv.cerrar();
@@ -70,4 +79,4 @@ async function terminar(b, srv, pags) {
   process.exit(fallas ? 1 : 0);
 }
 
-module.exports = { ROOT, DATOS, SHOTS, sleep, ok, iniciar, celular, click, texto, cargarDatos, abrirCancion, terminar, path };
+module.exports = { ROOT, DATOS, SHOTS, sleep, ok, iniciar, celular, click, texto, cargarDatos, abrirCancion, arrastrar, terminar, path };

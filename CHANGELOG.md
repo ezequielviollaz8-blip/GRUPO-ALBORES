@@ -2,6 +2,13 @@
 
 Lo más nuevo arriba. El número de versión es el que figura en `sw.js` (`albores-vN`).
 
+## v12 — 2026-12-11 · Pantalla, orden, resaltador y acordes
+- **La pantalla no se apaga** mientras la app está abierta. Botón **Salir** (en el menú ☰ y en Ajustes): guarda todo y deja que el celular se bloquee solo.
+- **Ordenar arrastrando** desde ⠿ en el evento, en la pestaña Setlist y en el collage. Se sacaron las flechitas.
+- **Cuadro resaltador:** pinta un rectángulo muy transparente sobre la letra.
+- Lápices más firmes: ya no se selecciona la letra al dibujar, se ignora la palma o un segundo dedo, y con **dos dedos** se mueve la hoja. Barra de herramientas en una sola fila; los colores se abren con el punto de color.
+- **Acordes** con cifrado Do, Re, Mi… (🎸): se elige el tono, se toca el acorde y después la sílaba. Quitar, subir o bajar ½ tono, y mostrar u ocultar (cada uno en su celular). Se ven en el lector, en pantalla completa y en los collages, y se comparten con el grupo.
+
 ## 2026-12-11 — orden del proyecto (sin cambios en la app)
 - Instrucciones para Claude (`CLAUDE.md`), presentación (`README.md`) y este historial.
 - Pruebas automáticas dentro del proyecto (`tests/`), con canciones inventadas y un Firebase simulado.

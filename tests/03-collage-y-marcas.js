@@ -1,5 +1,5 @@
 // Collage de canciones y marcas de ensayo (recuadro, separador, pegatinas, audio en un punto de la letra).
-const { SHOTS, sleep, ok, iniciar, celular, click, texto, cargarDatos, abrirCancion, terminar, path } = require('./comun');
+const { SHOTS, sleep, ok, iniciar, celular, click, texto, cargarDatos, abrirCancion, arrastrar, terminar, path } = require('./comun');
 (async () => {
   console.log('03 · Collage y marcas de ensayo');
   const { srv, b } = await iniciar();
@@ -14,7 +14,7 @@ const { SHOTS, sleep, ok, iniciar, celular, click, texto, cargarDatos, abrirCanc
   await click(pg, '#pa');
   const orden = () => pg.$$eval('.item .t b', a => a.map(x => x.textContent));
   ok('elige 3 canciones en orden', (await orden()).join('|') === 'Chacarera del Monte|Chacarera del Río|Zamba del Alba');
-  await click(pg, '[data-a="cb-down"][data-i="0"]');
+  await arrastrar(pg, 0, 1);
   ok('se puede cambiar el orden', (await orden())[1] === 'Chacarera del Monte');
   await click(pg, '[data-a="save-song"]'); await sleep(300);
   const cid = await pg.$$eval('#res [data-a="open"]', a => (a.find(x => x.innerText.includes('Collage')) || {}).dataset?.id);
@@ -48,7 +48,7 @@ const { SHOTS, sleep, ok, iniciar, celular, click, texto, cargarDatos, abrirCanc
   await pg.mouse.move(bx.x + 5, bx.y + 60); await pg.mouse.down(); await pg.mouse.move(bx.x + 200, bx.y + 175, { steps: 6 }); await pg.mouse.up(); await sleep(200);
   await click(pg, '[data-a="tool"][data-v="line"]'); bx = await caja(); await pg.mouse.click(bx.x + 50, bx.y + 185); await sleep(200);
   await click(pg, '[data-a="tool"][data-v="tag"]');
-  ok('hay pegatinas listas', (await texto(pg, '.tags')).includes('ESTRIBILLO'));
+  ok('hay pegatinas listas', (await texto(pg, '.tools .sub')).includes('ESTRIBILLO'));
   bx = await caja(); await pg.mouse.click(bx.x + 230, bx.y + 80); await sleep(200);
   await click(pg, '[data-a="tagnew"]'); await pg.type('#tg', 'entra el bombo'); await click(pg, '#tok');
   bx = await caja(); await pg.mouse.click(bx.x + 200, bx.y + 215); await sleep(200);
