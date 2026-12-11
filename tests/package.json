@@ -1,0 +1,7 @@
+{
+  "name": "albores-pruebas",
+  "private": true,
+  "description": "Pruebas automáticas de la app Albores (Chrome simulando celulares)",
+  "scripts": { "test": "node correr.js" },
+  "devDependencies": { "puppeteer-core": "22.15.0" }
+}

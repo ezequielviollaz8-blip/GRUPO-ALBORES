@@ -1,0 +1,37 @@
+# App Albores — instrucciones para Claude
+
+App de letras de canciones del grupo de folklore **Albores**: repertorio, eventos con setlist, contactos, versiones de ensayo, grabaciones y collages. Se usa en celulares y tablets durante ensayos y eventos.
+
+## Cómo trabajar con el usuario
+- **Consultar siempre antes de hacer algo.** Proponer el cambio en palabras simples, esperar el "sí" y recién ahí programar. Lo mismo antes de **publicar**.
+- Hablar en **español rioplatense**, sin palabras técnicas. El usuario no programa: explicar con pasos numerados y qué va a ver en la pantalla.
+- Mostrar el resultado (capturas o descripción) antes de pedir el OK para publicar.
+
+## Reglas que no se rompen
+- **Nunca subir las letras reales del grupo al repositorio** (es público). Los respaldos `respaldo-*.json`, `albores-respaldo-*.json` y `evento-*.json` están en `.gitignore`. Las pruebas usan canciones inventadas (`tests/datos-prueba.json`).
+- **Las reglas de seguridad de Firestore no van al repositorio** (tienen el mail del dueño). Se pegan a mano en la consola de Firebase. Si una función nueva usa una colección nueva de Firestore, darle al usuario el texto completo de las reglas para pegar **antes** de publicar.
+- La app tiene que **funcionar sin señal**: todo se guarda primero en el aparato y la nube solo sincroniza.
+- Mantener el diseño: fondo oscuro con dorado, `fondo.jpg` (amanecer) y el logo `albores-logo.png`.
+
+## Cómo está hecha
+- Todo está en **`index.html`** (HTML + CSS + JavaScript, sin librerías propias). `sw.js` guarda la app en el aparato para que abra sin internet. `manifest.webmanifest` permite instalarla.
+- Datos en el aparato: IndexedDB (base `letras`; almacén `kv` para todo y `aud` para los audios).
+- Nube: **Firebase** (proyecto `alboresapp`): ingreso con Google y Firestore. Se carga desde gstatic solo si el usuario entró a la nube.
+  - Colecciones: `songs`, `events`, `contacts`, `members/{email}`, `audio/{id}` y, por usuario, `users/{uid}/mine/{songId}` y `users/{uid}/audio/{id}`.
+  - Lo compartido se guarda con `save()` (campo `upd`); lo personal (mi ensayo, favoritas, tamaño de letra) con `saveMine()` (campo `mupd`). Gana la versión más nueva.
+- Cada letra tiene tres versiones: **Limpia**, **Grupo** (`s.grp`, compartida) y **Mía** (`s.reh`, personal). Dibujos, pegatinas, recuadros y marcas 🎤 van en `draw` de cada versión, en unidades "em" para que acompañen al tamaño de letra.
+- Un **collage** es una canción con `combo: [ids]` (2 a 4 canciones).
+
+## Para publicar (siempre con el OK del usuario)
+1. Correr las pruebas: `cd tests` y `node correr.js` (la primera vez, `npm install`). Tienen que pasar todas.
+2. Subir el número de `CACHE` en `sw.js` (por ejemplo `albores-v11` → `albores-v12`), si no los celulares no reciben la versión nueva.
+3. Anotar el cambio en `CHANGELOG.md`.
+4. `git commit` y `git push` a `main`. GitHub Pages publica solo en 1 o 2 minutos: https://ezequielviollaz8-blip.github.io/GRUPO-ALBORES/
+5. Decirle al usuario que **cierre la app del todo y la vuelva a abrir con internet** (a veces hacen falta dos veces).
+
+## Pruebas automáticas (`tests/`)
+- Usan Chrome simulando celulares (librería `puppeteer-core`). Para la nube usan un **Firebase simulado** (`fakefb.js`) con las mismas reglas: nunca tocan el Firebase real del grupo.
+- `01-lector.js`: repertorio, toques a los costados, tamaño de letra, centrado, eventos, pantalla completa.
+- `02-nube.js`: dos celulares sincronizando, integrantes, ensayo grupo/mío, grabaciones.
+- `03-collage-y-marcas.js`: collages, recuadros, separadores, pegatinas y audio marcado en la letra.
+- Al agregar una función nueva, sumarle chequeos a la prueba que corresponda (o una nueva `04-...js`).

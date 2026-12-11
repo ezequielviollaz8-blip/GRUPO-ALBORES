@@ -1,0 +1,73 @@
+// Herramientas compartidas por las pruebas: servidor local, Chrome simulando un celular, chequeos.
+const http = require('http'), fs = require('fs'), path = require('path');
+const puppeteer = require('puppeteer-core');
+
+const ROOT = path.resolve(path.join(__dirname, '..'));          // la carpeta de la app
+const DATOS = path.join(__dirname, 'datos-prueba.json');         // canciones inventadas
+const SHOTS = path.join(__dirname, 'shots');                     // capturas (no se suben)
+fs.mkdirSync(SHOTS, { recursive: true });
+const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function servidor() {
+  return new Promise(res => {
+    const s = http.createServer((q, r) => {
+      let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
+      fs.readFile(path.join(ROOT, p), (e, d) => {
+        if (e) { r.writeHead(404); return r.end(); }
+        r.writeHead(200, { 'Content-Type': TIPOS[path.extname(p)] || 'application/octet-stream' }); r.end(d);
+      });
+    }).listen(0, () => res({ url: 'http://localhost:' + s.address().port + '/', cerrar: () => s.close() }));
+  });
+}
+
+let fallas = 0;
+function ok(nombre, cond, detalle) {
+  console.log((cond ? '  ✔ ' : '  ✘ ') + nombre + (detalle !== undefined ? '  (' + (typeof detalle === 'string' ? detalle : JSON.stringify(detalle)) + ')' : ''));
+  if (!cond) fallas++;
+}
+
+async function iniciar() {
+  const srv = await servidor();
+  const b = await puppeteer.launch({
+    executablePath: CHROME, headless: 'new',
+    args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required']
+  });
+  return { srv, b };
+}
+
+// Cada "celular" es un contexto separado: no comparte datos con los otros
+async function celular(b, url, { ancho = 412, alto = 915, antes } = {}) {
+  const ctx = await b.createBrowserContext(); const pg = await ctx.newPage();
+  pg.errores = []; pg.on('pageerror', e => pg.errores.push(e.message));
+  await pg.setViewport({ width: ancho, height: alto, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  if (antes) await antes(pg);
+  await pg.goto(url, { waitUntil: 'networkidle0' });
+  return pg;
+}
+
+const click = async (pg, sel) => { await pg.$eval(sel, e => e.click()); await sleep(250); };
+const texto = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').trim());
+
+async function cargarDatos(pg) {
+  await click(pg, '.nav [data-v="settings"]'); await click(pg, '[data-a="backup"]');
+  await (await pg.$('#bk-file')).uploadFile(DATOS); await sleep(600);
+  await click(pg, '#bk-go'); await sleep(400);
+}
+
+async function abrirCancion(pg, id) {
+  for (let i = 0; i < 5 && !(await pg.$('.nav')); i++) await click(pg, '[data-a="back"]');
+  await click(pg, '.nav [data-v="songs"]');
+  await click(pg, `#res [data-a="open"][data-id="${id}"]`);
+}
+
+async function terminar(b, srv, pags) {
+  for (const pg of pags) ok('sin errores de la app en ' + (pg.nombre || 'el celular'), !pg.errores.length, pg.errores.join(' | ') || undefined);
+  await b.close(); srv.cerrar();
+  console.log(fallas ? '\n✘ ' + fallas + ' chequeo(s) fallaron' : '\n✔ Todo bien');
+  process.exit(fallas ? 1 : 0);
+}
+
+module.exports = { ROOT, DATOS, SHOTS, sleep, ok, iniciar, celular, click, texto, cargarDatos, abrirCancion, terminar, path };

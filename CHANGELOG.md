@@ -1,0 +1,39 @@
+# Cambios de la app Albores
+
+Lo más nuevo arriba. El número de versión es el que figura en `sw.js` (`albores-vN`).
+
+## 2026-12-11 — orden del proyecto (sin cambios en la app)
+- Instrucciones para Claude (`CLAUDE.md`), presentación (`README.md`) y este historial.
+- Pruebas automáticas dentro del proyecto (`tests/`), con canciones inventadas y un Firebase simulado.
+
+## v11 — 2026-11-23 · Marcas de ensayo y audio en la letra
+- Herramientas nuevas en Grupo y Mía: **recuadro**, **separador de estrofas** y **pegatinas** (ESTRIBILLO, INTRO, PUENTE, SOLO, FINAL, CORTE, x2, SE REPITE o texto propio).
+- El 🎤 graba en un **punto de la letra** y deja una marca que, al tocarla, reproduce el audio (también en pantalla completa).
+- A las grabaciones sin lugar se les puede poner la marca después (📍).
+
+## v10 — 2026-11-23 · Collages
+- **Collage:** de 2 a 4 canciones del repertorio una al lado de la otra. Se actualiza solo si se corrige una letra.
+- Se ajusta al ancho de la pantalla; ideal en tablet o con el celular acostado.
+
+## v9 — 2026-11-23 · Grabaciones de voz
+- Grabar notas de voz o arreglos (hasta 5 minutos) en Grupo o en Mía; escuchar, cambiar el nombre y borrar.
+- Se suben a la nube y se bajan recién al escucharlas.
+
+## v8 — 2026-11-23 · Nube del grupo
+- Entrar con Google y **sincronizar** canciones, eventos y contactos entre todos los integrantes.
+- Lista de **integrantes** habilitados; cualquiera puede sumar a otro.
+- Tres versiones de cada letra: **Limpia**, **Grupo** (compartida) y **Mía** (personal). Favoritas y tamaño de letra son personales.
+
+## v7 — 2026-11-23 · Tamaño de letra
+- Agrandar o achicar con **dos dedos**, también en pantalla completa; A− / Ajustar / A+ en el menú del escenario.
+
+## 2026-11-23 · Pasar de canción con un toque
+- Tocar a la derecha: siguiente canción; a la izquierda: anterior (repertorio, eventos y pantalla completa).
+
+## 2026-11-23 · Letra centrada
+- Botón para centrar la letra en el editor, el lector y la pantalla completa.
+
+## 2026-11-23 · Primera versión
+- Repertorio, eventos con setlist, contactos, lector, pantalla completa, respaldo por archivo, versión de ensayo con dibujos.
+- Diseño con el fondo del amanecer y el logo de Albores; ícono blanco para el celular.
+- Las 134 canciones importadas desde MobileSheets (se cargan con el respaldo, no están en el repositorio).

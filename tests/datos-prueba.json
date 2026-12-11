@@ -1,0 +1,181 @@
+{
+ "app": "albores",
+ "formato": 2,
+ "songs": [
+  {
+   "type": "song",
+   "id": "s01",
+   "title": "Chacarera del Monte",
+   "text": "— 1 —\nPor el camino del monte\nva cantando el arriero\nlleva la luna en el poncho\ny en la guitarra un lucero\n\n— 2 —\nCuando la tarde se apaga\nse enciende el patio en la peña\nsuena el bombo despacito\ny la noche se hace leña\n\n— 3 —\ny en la guitarra un lucero\nlleva la luna en el poncho\nva cantando el arriero\nPor el camino del monte",
+   "genre": "Chacarera",
+   "fs": 24,
+   "reh": {
+    "text": null,
+    "draw": [],
+    "notes": ""
+   },
+   "upd": 1
+  },
+  {
+   "type": "song",
+   "id": "s02",
+   "title": "Chacarera del Río",
+   "text": "— 1 —\nCuando la tarde se apaga\nse enciende el patio en la peña\nsuena el bombo despacito\ny la noche se hace leña\n\n— 2 —\nViene bajando del cerro\nuna vidala perdida\nla recoge el viento norte\ny la vuelve a dar la vida\n\n— 3 —\ny la noche se hace leña\nsuena el bombo despacito\nse enciende el patio en la peña\nCuando la tarde se apaga",
+   "genre": "Chacarera",
+   "fs": 24,
+   "reh": {
+    "text": null,
+    "draw": [],
+    "notes": ""
+   },
+   "upd": 1
+  },
+  {
+   "type": "song",
+   "id": "s03",
+   "title": "Chacarera Larga",
+   "text": "— 1 —\nEsta es una línea bastante larga para probar cómo entra en la pantalla del celular\ny esta otra también es larga para ver el ajuste de las columnas\ncorta\notra más\n\n— 2 —\nPor el camino del monte\nva cantando el arriero\nlleva la luna en el poncho\ny en la guitarra un lucero\n\n— 3 —\notra más\ncorta\ny esta otra también es larga para ver el ajuste de las columnas\nEsta es una línea bastante larga para probar cómo entra en la pantalla del celular",
+   "genre": "Chacarera",
+   "fs": 24,
+   "reh": {
+    "text": null,
+    "draw": [],
+    "notes": ""
+   },
+   "upd": 1
+  },
+  {
+   "type": "song",
+   "id": "s04",
+   "title": "Zamba del Alba",
+   "text": "— 1 —\nMañanita de domingo\nrepica la caja vieja\nel río lleva mis penas\ny la zamba no las deja\n\n— 2 —\nViene bajando del cerro\nuna vidala perdida\nla recoge el viento norte\ny la vuelve a dar la vida\n\n— 3 —\ny la zamba no las deja\nel río lleva mis penas\nrepica la caja vieja\nMañanita de domingo",
+   "genre": "Zamba",
+   "fs": 24,
+   "reh": {
+    "text": null,
+    "draw": [],
+    "notes": ""
+   },
+   "upd": 1
+  },
+  {
+   "type": "song",
+   "id": "s05",
+   "title": "Zamba de la Luna",
+   "text": "— 1 —\nViene bajando del cerro\nuna vidala perdida\nla recoge el viento norte\ny la vuelve a dar la vida\n\n— 2 —\nMañanita de domingo\nrepica la caja vieja\nel río lleva mis penas\ny la zamba no las deja\n\n— 3 —\ny la vuelve a dar la vida\nla recoge el viento norte\nuna vidala perdida\nViene bajando del cerro",
+   "genre": "Zamba",
+   "fs": 24,
+   "reh": {
+    "text": null,
+    "draw": [],
+    "notes": ""
+   },
+   "upd": 1
+  },
+  {
+   "type": "song",
+   "id": "s06",
+   "title": "Chamamé del Puerto",
+   "text": "— 1 —\nCuando la tarde se apaga\nse enciende el patio en la peña\nsuena el bombo despacito\ny la noche se hace leña\n\n— 2 —\nMañanita de domingo\nrepica la caja vieja\nel río lleva mis penas\ny la zamba no las deja\n\n— 3 —\ny la noche se hace leña\nsuena el bombo despacito\nse enciende el patio en la peña\nCuando la tarde se apaga",
+   "genre": "Chamamé",
+   "fs": 24,
+   "reh": {
+    "text": null,
+    "draw": [],
+    "notes": ""
+   },
+   "upd": 1
+  },
+  {
+   "type": "song",
+   "id": "s07",
+   "title": "Gato del Patio",
+   "text": "— 1 —\nPor el camino del monte\nva cantando el arriero\nlleva la luna en el poncho\ny en la guitarra un lucero\n\n— 2 —\nMañanita de domingo\nrepica la caja vieja\nel río lleva mis penas\ny la zamba no las deja\n\n— 3 —\ny en la guitarra un lucero\nlleva la luna en el poncho\nva cantando el arriero\nPor el camino del monte",
+   "genre": "Gato",
+   "fs": 24,
+   "reh": {
+    "text": null,
+    "draw": [],
+    "notes": ""
+   },
+   "upd": 1
+  },
+  {
+   "type": "song",
+   "id": "s08",
+   "title": "Vidala del Cerro",
+   "text": "— 1 —\nViene bajando del cerro\nuna vidala perdida\nla recoge el viento norte\ny la vuelve a dar la vida\n\n— 2 —\nPor el camino del monte\nva cantando el arriero\nlleva la luna en el poncho\ny en la guitarra un lucero\n\n— 3 —\ny la vuelve a dar la vida\nla recoge el viento norte\nuna vidala perdida\nViene bajando del cerro",
+   "genre": "Vidala",
+   "fs": 24,
+   "reh": {
+    "text": null,
+    "draw": [],
+    "notes": ""
+   },
+   "upd": 1
+  },
+  {
+   "type": "song",
+   "id": "s09",
+   "title": "Intro 1",
+   "text": "— 1 —\nPor el camino del monte\nva cantando el arriero\nlleva la luna en el poncho\ny en la guitarra un lucero\n\n— 2 —\nCuando la tarde se apaga\nse enciende el patio en la peña\nsuena el bombo despacito\ny la noche se hace leña\n\n— 3 —\ny en la guitarra un lucero\nlleva la luna en el poncho\nva cantando el arriero\nPor el camino del monte",
+   "genre": "",
+   "fs": 24,
+   "reh": {
+    "text": null,
+    "draw": [],
+    "notes": ""
+   },
+   "upd": 1
+  },
+  {
+   "type": "song",
+   "id": "s10",
+   "title": "Intro 2",
+   "text": "— 1 —\nCuando la tarde se apaga\nse enciende el patio en la peña\nsuena el bombo despacito\ny la noche se hace leña\n\n— 2 —\nPor el camino del monte\nva cantando el arriero\nlleva la luna en el poncho\ny en la guitarra un lucero\n\n— 3 —\ny la noche se hace leña\nsuena el bombo despacito\nse enciende el patio en la peña\nCuando la tarde se apaga",
+   "genre": "",
+   "fs": 24,
+   "reh": {
+    "text": null,
+    "draw": [],
+    "notes": ""
+   },
+   "upd": 1
+  }
+ ],
+ "events": [
+  {
+   "type": "event",
+   "id": "e01",
+   "name": "Peña de prueba",
+   "date": "2099-12-31",
+   "time": "21:00",
+   "place": "Club de prueba",
+   "notes": "",
+   "ver": "clean",
+   "songs": [
+    "s09",
+    "s10",
+    "s04",
+    "s01"
+   ],
+   "upd": 1
+  },
+  {
+   "type": "event",
+   "id": "e02",
+   "name": "Lista sin fecha",
+   "date": "",
+   "time": "",
+   "place": "",
+   "notes": "",
+   "ver": "clean",
+   "songs": [
+    "s02",
+    "s05"
+   ],
+   "upd": 1
+  }
+ ],
+ "contacts": []
+}

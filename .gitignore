@@ -2,3 +2,7 @@
 respaldo-*.json
 albores-respaldo-*.json
 evento-*.json
+
+# Pruebas: librerías instaladas y capturas (se generan solas)
+node_modules/
+shots/
