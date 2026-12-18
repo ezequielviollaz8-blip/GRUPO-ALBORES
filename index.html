@@ -181,7 +181,7 @@ pre.rh{white-space:pre;line-height:1.45}
 .upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(164px + env(safe-area-inset-bottom));z-index:15;background:var(--gold);color:#1b1205;border:0;border-radius:999px;padding:10px 20px;font-weight:700;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 .chk{width:28px;height:28px;border-radius:8px;border:2px solid var(--bd);display:grid;place-items:center;flex:none;font-weight:700}
 .chk.on{background:var(--gold);border-color:var(--gold);color:#1b1205}
-.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:#1d1d22;border:1px solid var(--gold);color:var(--tx);padding:10px 18px;border-radius:20px;font-size:15px}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:#1d1d22;border:1px solid var(--gold);color:var(--tx);padding:10px 18px;border-radius:20px;font-size:15px}
 /* letra centrada */
 .ac{text-align:center}
 .ac pre,.ac h2{text-align:center}
@@ -637,7 +637,7 @@ function snap(){return{view:ui.view,tab:ui.tab,songId:ui.songId,eventId:ui.event
 function enter(view,extra){ui.stack.push(snap());ui.chSel=null;ui.pal=false;try{history.pushState({d:ui.stack.length},'')}catch(e){}Object.assign(ui,{view},extra||{});ui.tool='move';render()}
 function back(){if(ui.stack.length){try{history.back()}catch(e){doBack()}}else go(ui.tab)}
 function doBack(){
-  if(ui.view==='stage'){stopAuto();try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+  if(ui.view==='stage'){stopAuto()}
   const s=ui.stack.pop();if(!s)return;
   Object.assign(ui,s);ui.tool='move';render();window.scrollTo(0,s.y||0);
 }
@@ -771,6 +771,7 @@ function editView(){
 /* dibujos: puntos en "em" del texto, así acompañan al tamaño de letra */
 /* Novedades: lo más nuevo arriba. Al publicar una versión, sumar aquí lo que cambió (en palabras simples). */
 const NOVE=[
+  {v:'v15',f:'Diciembre 2026 · versión 15',t:['🎤 En <b>pantalla completa</b> ya no aparece el cartel del celular que tapaba la letra. Ahora queda a la vista la barrita de arriba, con la hora y la batería.']},
   {v:'v14',f:'Diciembre 2026 · versión 14',t:['✏️ Ahora se puede <b>dibujar en toda la hoja</b>, también en los márgenes y debajo de la letra.',
     '🎤 En <b>pantalla completa</b> se ve la letra <b>con tus marcas</b>. Si no marcaste nada, la del grupo. En el menú podés pasar a la limpia.',
     '❌ Para salir de pantalla completa, tocá la <b>✕</b> de arriba. Se fue la leyenda que molestaba.',
@@ -1085,7 +1086,6 @@ document.addEventListener('pointerdown',()=>{if(!wake&&!paused)keepAwake()},{pas
 async function quitApp(){
   await persistNow();paused=true;stopAuto();
   try{if(wake){await wake.release()}}catch(e){}wake=null;
-  try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
   try{window.close()}catch(e){}
   setTimeout(()=>{if(document.visibilityState!=='visible'||$('#pausa'))return;
     const d=document.createElement('div');d.id='pausa';d.className='pausa';
@@ -1225,7 +1225,7 @@ function stStep(d){
 }
 function enterStage(){
   stopAuto();const ids=stIds();if(!ids.length)return;
-  try{const d=document.documentElement;if(d.requestFullscreen)d.requestFullscreen().catch(()=>{})}catch(e){}
+  // sin requestFullscreen a propósito: Chrome tapa la letra con su cartel "Para salir de la pantalla completa…"
   enter('stage',{st:{mode:'fit',ids,idx:Math.max(0,ids.indexOf(ui.songId)),menu:false,ver:stVer()}});
 }
 

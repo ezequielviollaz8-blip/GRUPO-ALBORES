@@ -15,14 +15,16 @@ const fs = require('fs');
     await click(pg, '[data-a="align"]'); await click(pg, '[data-a="ver"][data-v="mine"]');
     for (const t of ['rect', 'fill', 'pen', 'hl', 'tag']) {
       await click(pg, `[data-a="tool"][data-v="${t}"]`);
-      const w = await (await pg.$('#wrap')).boundingBox(), y0 = Math.max(w.y, 250); let bien = 0, n = 0;
+      const w = await (await pg.$('#wrap')).boundingBox(), y0 = Math.max(w.y, 250); let bien = 0, n = 0; const mal = [];
       // márgenes, centro y debajo de la letra
       for (const [fx, y] of [[.02, y0 + 20], [.9, y0 + 20], [.45, y0 + 120], [.02, y0 + 300], [.9, y0 + 400], [.5, alto - 110]]) {
         const a = await cuantos(pg), x = w.x + w.width * fx; n++;
-        await pg.mouse.move(x, y); await pg.mouse.down(); await pg.mouse.move(x + 30, y + 30, { steps: 4 }); await pg.mouse.up(); await sleep(30);
-        if (await cuantos(pg) === a + 1) bien++;
+        await pg.mouse.move(x, y); await pg.mouse.down(); await pg.mouse.move(x + 30, y + 30, { steps: 4 }); await pg.mouse.up();
+        // espera el dibujo (hasta 2 s), no un tiempo fijo: la computadora puede estar lenta
+        const t0 = Date.now(); while (await cuantos(pg) !== a + 1 && Date.now() - t0 < 2000) await sleep(30);
+        if (await cuantos(pg) === a + 1) { bien++; if (Date.now() - t0 > 300) mal.push(`punto ${n} tardó ${Date.now() - t0} ms`); } else mal.push(`punto ${n} no dibujó (${a} → ${await cuantos(pg)})`);
       }
-      ok(`${nombre}: "${t}" funciona en toda la hoja`, bien === n, bien + ' de ' + n);
+      ok(`${nombre}: "${t}" funciona en toda la hoja`, bien === n, bien + ' de ' + n + (mal.length ? ': ' + mal.join(', ') : ''));
     }
     ok(nombre + ': las pegatinas no se cortan contra el borde', await pg.evaluate(() => { const R = document.querySelector('#wrap').getBoundingClientRect().right; return [...document.querySelectorAll('#wrap .dov > g > g')].every(g => g.getBoundingClientRect().right <= R); }));
     await pg.screenshot({ path: path.join(SHOTS, `06-hoja-${nombre}.png`) });
@@ -43,7 +45,10 @@ const fs = require('fs');
   // ---- pantalla completa ----
   await click(pg, '.top [data-a="back"]');
   await click(pg, '.nav [data-v="events"]'); await click(pg, '[data-a="open-ev"][data-id="e02"]');
+  await pg.evaluate(() => { window.__fs = 0; Element.prototype.requestFullscreen = function () { window.__fs++; return Promise.resolve(); }; });
   await click(pg, '[data-a="ev-stage"]'); await sleep(400);
+  ok('no dispara el cartel del navegador', (await pg.evaluate(() => window.__fs)) === 0);
+  ok('la letra ocupa toda la ventana', await pg.evaluate(() => { const r = document.querySelector('#st').getBoundingClientRect(); return r.top <= 0 && r.left <= 0 && r.right >= innerWidth && r.bottom >= innerHeight; }));
   ok('desde el evento se ve la letra con marcas', (await pg.$$('#st .dov path')).length === 1);
   ok('la marca del margen se ve entera', await pg.evaluate(() => { const r = document.querySelector('#st .dov path').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
   ok('no hay leyenda que moleste', !(await pg.$('.hint')));
