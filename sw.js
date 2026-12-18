@@ -1,6 +1,6 @@
 // Guarda la app en el aparato para que abra sin internet.
 // Al publicar cambios, subir el número de versión para que los aparatos los reciban.
-const CACHE = 'albores-v13';
+const CACHE = 'albores-v14';
 const FB = 'albores-firebase'; // el programa de la nube de Google (no cambia entre versiones de la app)
 const FILES = [
   './',
@@ -14,7 +14,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -43,7 +43,8 @@ self.addEventListener('fetch', e => {
     caches.open(CACHE).then(async cache => {
       const hit = await cache.match(req, { ignoreSearch: true }) ||
         (req.mode === 'navigate' ? await cache.match('./index.html') : null);
-      const net = fetch(req).then(res => {
+      // no-cache: preguntar siempre al sitio si cambió (GitHub deja guardar copias 10 minutos)
+      const net = fetch(req.url, { cache: 'no-cache' }).then(res => {
         if (res && res.ok) cache.put(req, res.clone());
         return res;
       }).catch(() => null);

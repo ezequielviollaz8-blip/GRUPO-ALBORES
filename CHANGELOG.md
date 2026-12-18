@@ -2,6 +2,13 @@
 
 Lo más nuevo arriba. El número de versión es el que figura en `sw.js` (`albores-vN`).
 
+## v14 — 2026-12-18 · Hoja entera, marcas en pantalla completa y actualizaciones
+- **Dibujar en toda la hoja:** antes solo respondía el bloque del texto (en la computadora, hasta un 26% de la pantalla). Una línea punteada muestra hasta dónde llega.
+- **Pantalla completa** muestra la letra con marcas (Mía; si no, Grupo; si no, la limpia). Se sacó "Letra en el escenario" del evento, que ya no hacía falta.
+- Se sacó la leyenda de ayuda de pantalla completa y hay una **✕** siempre visible para salir.
+- **Nube:** si la señal se cortaba con la app abierta, no se reconectaba al volver. Arreglado. En Ajustes quedan anotadas las últimas desconexiones con su motivo.
+- **Actualizaciones:** la app pide siempre la versión fresca, avisa con un botón dorado "Actualizar" y muestra el número de versión en Ajustes.
+
 ## v13 — 2026-12-11 · Novedades y nube más firme
 - Pantallita de **Novedades**: aparece una vez después de cada versión nueva; también en Ajustes → Ver novedades.
 - La nube **se reconecta sola** (cada 30 segundos y al volver a la app) si al abrir no había señal o falló la conexión.

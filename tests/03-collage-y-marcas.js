@@ -1,5 +1,5 @@
 // Collage de canciones y marcas de ensayo (recuadro, separador, pegatinas, audio en un punto de la letra).
-const { SHOTS, sleep, ok, iniciar, celular, click, texto, cargarDatos, abrirCancion, arrastrar, terminar, path } = require('./comun');
+const { SHOTS, sleep, ok, iniciar, celular, click, texto, hasta, cargarDatos, abrirCancion, arrastrar, terminar, path } = require('./comun');
 (async () => {
   console.log('03 · Collage y marcas de ensayo');
   const { srv, b } = await iniciar();
@@ -54,11 +54,11 @@ const { SHOTS, sleep, ok, iniciar, celular, click, texto, cargarDatos, abrirCanc
   bx = await caja(); await pg.mouse.click(bx.x + 200, bx.y + 215); await sleep(200);
   ok('recuadro, separador y 2 pegatinas', (await marcas()).join(',') === 'rect,path,g,g', (await marcas()).join(','));
   // audio en un punto
-  await click(pg, '[data-a="rec-at"]'); bx = await caja(); await pg.mouse.click(bx.x + 330, bx.y + 120); await sleep(2300);
-  await click(pg, '#rs'); await sleep(1200);
+  await click(pg, '[data-a="rec-at"]'); bx = await caja(); await pg.mouse.click(bx.x + 330, bx.y + 120); await hasta(pg, () => /0:0[2-9]/.test((document.querySelector('#rt') || {}).textContent));
+  await click(pg, '#rs'); await hasta(pg, () => document.querySelector('#wrap .mk'));
   ok('grabar en un punto deja la marca 🎤', (await marcas()).includes('g.mk'));
   const t0 = await pg.$eval('.top h1', h => h.textContent);
-  const mk = await (await pg.$('#wrap .mk circle')).boundingBox(); await pg.touchscreen.tap(mk.x + mk.width / 2, mk.y + mk.height / 2); await sleep(900);
+  const mk = await (await pg.$('#wrap .mk circle')).boundingBox(); await pg.touchscreen.tap(mk.x + mk.width / 2, mk.y + mk.height / 2); await hasta(pg, () => { const a = document.querySelector('#player audio'); return a && !a.paused; });
   ok('tocar la marca la hace sonar', await pg.$eval('#player audio', a => !a.paused).catch(() => false));
   ok('tocar la marca no pasa de canción', (await pg.$eval('.top h1', h => h.textContent)) === t0);
   await pg.screenshot({ path: path.join(SHOTS, '03-marcas.png') });
@@ -73,7 +73,7 @@ const { SHOTS, sleep, ok, iniciar, celular, click, texto, cargarDatos, abrirCanc
   await click(pg, '[data-x="yes"]'); await sleep(400);
   ok('se borran marca y grabación', !(await marcas()).includes('g.mk') && (await pg.$$('.recs [data-rid]')).length === 0);
   // marcar después con 📍
-  await click(pg, '.recs [data-a="rec"]'); await sleep(1500); await click(pg, '#rs'); await sleep(1200);
+  await click(pg, '.recs [data-a="rec"]'); await hasta(pg, () => /0:0[2-9]/.test((document.querySelector('#rt') || {}).textContent)); await click(pg, '#rs'); await hasta(pg, () => document.querySelector('.recs [data-a="rec-place"]'));
   await click(pg, '.recs [data-a="rec-place"]'); bx = await caja(); await pg.mouse.click(bx.x + 300, bx.y + 300); await sleep(300);
   ok('📍 pone la marca a una grabación que no tenía', (await marcas()).includes('g.mk') && !(await pg.$('.recs [data-a="rec-place"]')));
   const y1 = await pg.$eval('#wrap .mk circle', c => c.getBoundingClientRect().top);

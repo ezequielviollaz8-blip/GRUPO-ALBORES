@@ -11,15 +11,17 @@ const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/p
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// cambios: { '/sw.js': texto => texto } permite simular que se publicó otra versión
 function servidor() {
+  const cambios = {};
   return new Promise(res => {
     const s = http.createServer((q, r) => {
       let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
       fs.readFile(path.join(ROOT, p), (e, d) => {
         if (e) { r.writeHead(404); return r.end(); }
-        r.writeHead(200, { 'Content-Type': TIPOS[path.extname(p)] || 'application/octet-stream' }); r.end(d);
+        r.writeHead(200, { 'Content-Type': TIPOS[path.extname(p)] || 'application/octet-stream' }); r.end(cambios[p] ? cambios[p](d.toString('utf8')) : d);
       });
-    }).listen(0, () => res({ url: 'http://localhost:' + s.address().port + '/', cerrar: () => s.close() }));
+    }).listen(0, () => res({ url: 'http://localhost:' + s.address().port + '/', cambios, cerrar: () => s.close() }));
   });
 }
 
@@ -51,6 +53,9 @@ async function celular(b, url, { ancho = 412, alto = 915, antes } = {}) {
 const click = async (pg, sel) => { await pg.$eval(sel, e => e.click()); await sleep(250); };
 const texto = (pg, sel) => pg.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').trim());
 
+// espera a que algo pase en la pantalla (en vez de contar segundos); devuelve si pasó
+const hasta = (pg, fn, ...a) => pg.waitForFunction(fn, { timeout: 20000 }, ...a).then(() => true, () => false);
+
 async function cargarDatos(pg) {
   await click(pg, '.nav [data-v="settings"]'); await click(pg, '[data-a="backup"]');
   await (await pg.$('#bk-file')).uploadFile(DATOS); await sleep(600);
@@ -79,4 +84,4 @@ async function terminar(b, srv, pags) {
   process.exit(fallas ? 1 : 0);
 }
 
-module.exports = { ROOT, DATOS, SHOTS, sleep, ok, iniciar, celular, click, texto, cargarDatos, abrirCancion, arrastrar, terminar, path };
+module.exports = { ROOT, DATOS, SHOTS, sleep, ok, iniciar, celular, click, texto, hasta, cargarDatos, abrirCancion, arrastrar, terminar, path };

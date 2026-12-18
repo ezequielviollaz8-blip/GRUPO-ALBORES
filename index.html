@@ -101,7 +101,6 @@ pre.cl{white-space:pre-wrap;word-wrap:break-word;line-height:1.45}
 pre.rh{white-space:pre;line-height:1.45}
 .dw{position:relative;display:inline-block;min-width:100%}
 .dw svg.dov{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.dw.drawing svg.dov{pointer-events:auto;touch-action:none}
 .dov .mk{pointer-events:auto;cursor:pointer}
 .dw.drawing .dov .mk{pointer-events:none}
 .player{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:12;background:#16161b;border:1px solid rgba(242,179,61,.5);border-radius:16px;padding:8px 10px;box-shadow:0 8px 24px rgba(0,0,0,.6);display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:700px;margin:0 auto}
@@ -125,6 +124,7 @@ pre.rh{white-space:pre;line-height:1.45}
 .tools .sub button{min-height:36px;padding:4px 10px;font-size:14px;font-weight:700}
 .tools .sep{width:1px;background:var(--bd);flex:none;margin:4px 2px}
 /* mientras se dibuja no se selecciona la letra */
+#wrap.tooling{touch-action:none;cursor:crosshair;outline:1px dashed rgba(242,179,61,.45);outline-offset:-3px}
 #wrap.tooling,#wrap.tooling *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* acordes (cifrado Do, Re, Mi…) */
 .ln{display:block;min-height:1.45em}
@@ -176,7 +176,9 @@ pre.rh{white-space:pre;line-height:1.45}
 .fm{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,24px);opacity:0;pointer-events:none;transition:.18s;z-index:30;background:#16161a;color:var(--tx);border:1px solid var(--bd);border-radius:20px;padding:12px;box-shadow:0 8px 28px rgba(0,0,0,.5);width:min(560px,94vw)}
 .fm.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 .fm .seg{margin-top:6px}
-.hint{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:31;background:rgba(0,0,0,.8);color:#fff;border-radius:20px;padding:8px 16px;font-size:14px;pointer-events:none}
+.stx{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:29;width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(20,20,24,.6);border:1px solid rgba(255,255,255,.25);color:#fff}
+.stg h2{padding:0 46px 0 0}.stg .ac h2,.stg h2.ac,.stg section.ac h2{padding:0 46px}
+.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(164px + env(safe-area-inset-bottom));z-index:15;background:var(--gold);color:#1b1205;border:0;border-radius:999px;padding:10px 20px;font-weight:700;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 .chk{width:28px;height:28px;border-radius:8px;border:2px solid var(--bd);display:grid;place-items:center;flex:none;font-weight:700}
 .chk.on{background:var(--gold);border-color:var(--gold);color:#1b1205}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:#1d1d22;border:1px solid var(--gold);color:var(--tx);padding:10px 18px;border-radius:20px;font-size:15px}
@@ -291,11 +293,14 @@ const Cloud={st:'off',user:null,err:'',fb:null,auth:null,db:null,subs:[],ready:{
     const [a,au,fs]=await Promise.all([import(u('app')),import(u('auth')),import(u('firestore'))]);
     this.fb=Object.assign({},a,au,fs);return this.fb;
   },
-  set(st,err){this.st=st;this.err=err||'';if(ui.view==='settings'&&!document.querySelector('.ov'))keep();const p=document.getElementById('cpill');if(p)p.outerHTML=cloudPill()},
+  // anota los cortes (sin datos personales) para poder ver después qué pasó
+  log(st,why){try{const L=JSON.parse(localStorage.getItem('letras.nube')||'[]'),u=L[L.length-1];if(u&&u.s===st&&u.w===why&&Date.now()-u.t<36e5)return;L.push({t:Date.now(),s:st,w:why});localStorage.setItem('letras.nube',JSON.stringify(L.slice(-8)))}catch(e){}},
+  set(st,err){if(S.meta.cloud&&!this.entrando&&['offline','error','signedout','notmember'].includes(st)&&st!==this.st)this.log(st,err||'');
+    this.st=st;this.err=err||'';if(ui.view==='settings'&&!document.querySelector('.ov'))keep();const p=document.getElementById('cpill');if(p)p.outerHTML=cloudPill()},
   boot(){
     if(S.meta.cloud)this.start();
-    window.addEventListener('online',()=>{if(S.meta.cloud&&(this.st==='offline'||this.st==='error'))this.start();else this.kick()});
-    window.addEventListener('offline',()=>{if(this.st==='on'||this.st==='loading')this.set('offline')});
+    window.addEventListener('online',()=>{if(S.meta.cloud&&(this.st==='offline'||this.st==='error'))this.reconnect();else this.kick()});
+    window.addEventListener('offline',()=>{if(this.st==='on'||this.st==='loading'){this.set('offline');this.retry()}});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')this.reconnect()});
   },
   async start(){
@@ -305,17 +310,20 @@ const Cloud={st:'off',user:null,err:'',fb:null,auth:null,db:null,subs:[],ready:{
     try{
       const f=await this.sdk(),app=this.app||(this.app=f.initializeApp(FB_CFG));
       this.auth=f.getAuth(app);this.db=f.getFirestore(app);
-      f.getRedirectResult&&f.getRedirectResult(this.auth).catch(e=>this.set('signedout',this.why(e)));
-      f.onAuthStateChanged(this.auth,u=>this.onUser(u));
+      if(!this.oyendo){this.oyendo=true;
+        f.getRedirectResult&&f.getRedirectResult(this.auth).catch(e=>{if(!this.user)this.set('signedout',this.why(e))});
+        f.onAuthStateChanged(this.auth,u=>{this.visto=true;this.onUser(u)});
+      }else if(this.visto)this.onUser(this.user)
     }catch(e){this.auth=null;this.set(navigator.onLine?'error':'offline',navigator.onLine?'No se pudo conectar con la nube.':'');this.retry()}
   },
   why(e){const c=(e&&e.code)||'';
     if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return'';
     if(c==='auth/network-request-failed')return'Sin conexión. Probá de nuevo con señal.';
+    if(c==='demora'||c==='unavailable')return'La nube tarda en responder (señal floja).';
     if(c==='permission-denied')return'La nube rechazó el acceso.';
     return'Algo falló ('+(c||e&&e.message||'error')+').'},
   async signIn(){
-    S.meta.cloud=true;dirty=true;persistNow();
+    S.meta.cloud=true;dirty=true;persistNow();this.entrando=true;setTimeout(()=>{this.entrando=false},5000);
     if(!this.auth)await this.start();if(!this.auth)return;
     const f=this.fb,p=new f.GoogleAuthProvider();p.setCustomParameters&&p.setCustomParameters({prompt:'select_account'});
     try{await f.signInWithPopup(this.auth,p)}
@@ -332,13 +340,13 @@ const Cloud={st:'off',user:null,err:'',fb:null,auth:null,db:null,subs:[],ready:{
   unsub(){this.subs.forEach(u=>{try{u()}catch(e){}});this.subs=[];this.ready={}},
   async onUser(u){
     this.unsub();this.user=u;
-    if(!u){this.set(S.meta.cloud?'signedout':'off',this.err);return}
+    if(!u){this.set(S.meta.cloud?'signedout':'off',this.err||(S.meta.cloud&&S.meta.uid&&!this.entrando?'El celular perdió la cuenta de Google. Volvé a entrar; tus canciones siguen acá.':''));return}
     S.meta.cloud=true;
     const f=this.fb,email=String(u.email||'').toLowerCase(),me=f.doc(this.db,'members',email);
     this.set('loading');
     try{
       let ok=false;
-      try{ok=(await f.getDoc(me)).exists()}catch(e){if(e.code!=='permission-denied')throw e}
+      try{ok=(await Promise.race([f.getDoc(me),new Promise((r,x)=>setTimeout(()=>x({code:'demora'}),20000))])).exists()}catch(e){if(e.code!=='permission-denied')throw e}
       // el primero (el administrador de las reglas) se anota solo; a los demás los suma un integrante
       if(!ok){try{await f.setDoc(me,{email,name:u.displayName||'',by:email,at:f.serverTimestamp()});ok=true}catch(e){if(e.code!=='permission-denied')throw e}}
       if(!ok){this.set('notmember');return}
@@ -367,7 +375,7 @@ const Cloud={st:'off',user:null,err:'',fb:null,auth:null,db:null,subs:[],ready:{
     if(!S.meta.cloud||this.st==='on'||this.st==='loading'||this.st==='notmember')return;
     if(!navigator.onLine){this.set('offline');this.retry();return}
     if(!this.auth){this.start();return}
-    if(this.user)this.onUser(this.user);
+    if(this.user)this.onUser(this.user);else if(this.visto)this.set('signedout',this.err);
   },
   onSnap(k,snap){
     let n=0,maxTs=S.meta.ts[k]||0;
@@ -474,6 +482,11 @@ async function openMembers(){
     m.el.style.display='none';const ok=await ask('¿Quitar a '+e+'? Deja de sincronizar con el grupo (lo que tiene en su aparato no se borra).','Quitar');m.el.style.display='';
     if(!ok)return;try{await Cloud.delMember(e);load()}catch(x){toast('No se pudo quitar: '+Cloud.why(x))}};
 }
+function cloudLog(){
+  let L=[];try{L=JSON.parse(localStorage.getItem('letras.nube')||'[]')}catch(e){}if(!L.length||!S.meta.cloud)return'';
+  const N={offline:'Sin señal',error:'Falló la conexión',signedout:'Pidió entrar de nuevo',notmember:'Cuenta sin permiso'};
+  return '<details class="mu" style="margin:10px 4px 0;font-size:13px"><summary>Últimas desconexiones</summary>'+L.slice().reverse().map(x=>{const d=new Date(x.t);return '<div style="margin-top:6px">'+d.toLocaleDateString('es-AR',{day:'numeric',month:'numeric'})+' '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+' · <b>'+esc(N[x.s]||x.s)+'</b>'+(x.w?' · '+esc(x.w):'')+'</div>'}).join('')+'</details>';
+}
 function cloudCard(){
   const st=Cloud.st,em=Cloud.user&&Cloud.user.email,n=Cloud.pending();
   let body;
@@ -483,7 +496,7 @@ function cloudCard(){
   else if(st==='notmember')body='<p class="mu" style="margin:0 4px 10px">La cuenta <b>'+esc(em)+'</b> todavía no está habilitada. Pedile a un integrante que te sume desde <b>Ajustes → Integrantes</b> y volvé a entrar.</p><div class="row wrap"><button class="pri" style="flex:1" data-a="cl-retry">Probar de nuevo</button><button style="flex:1" data-a="cl-out">Usar otra cuenta</button></div>';
   else if(st==='error')body='<p class="mu" style="margin:0 4px 10px">⚠️ '+esc(Cloud.err||'No se pudo sincronizar.')+' Lo que hagas se guarda igual en este aparato.</p><button class="pri" style="width:100%" data-a="cl-retry">Reintentar</button>';
   else body='<p class="mu" style="margin:0 4px 10px">Entrá con tu cuenta de Google para tener las canciones, eventos y contactos iguales en todos los celulares del grupo.'+(Cloud.err?'<br>⚠️ '+esc(Cloud.err):'')+'</p><button class="pri" style="width:100%" data-a="cl-in">Entrar con Google</button>';
-  return '<div class="card" style="margin:6px 0 14px"><h2>'+ic('users')+'<span>Nube del grupo</span></h2>'+body+'</div>';
+  return '<div class="card" style="margin:6px 0 14px"><h2>'+ic('users')+'<span>Nube del grupo</span></h2>'+body+cloudLog()+'</div>';
 }
 
 /* ---------- instalación ---------- */
@@ -492,6 +505,15 @@ const isStandalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e});
 window.addEventListener('appinstalled',()=>{installEv=null});
+
+/* ---------- aviso de versión nueva: compara la versión abierta con la que ya se guardó en el aparato ---------- */
+let hayNueva=false;
+async function mirarVersion(){try{const k=(await caches.keys()).map(x=>/^albores-v(\d+)$/.exec(x)).filter(Boolean).map(m=>+m[1]);
+  if(k.length&&Math.max(...k)>+NOVE[0].v.slice(1)){hayNueva=true;avisoVersion()}}catch(e){}}
+// solo en las pantallas principales: nunca tapa una letra ni corta una edición
+function avisoVersion(){const v=$('#upd'),on=hayNueva&&ROOTS.includes(ui.view);if(!on){if(v)v.remove();return}if(v)return;
+  const b=document.createElement('button');b.id='upd';b.className='upd';b.textContent='✨ Hay una versión nueva · Actualizar';
+  b.onclick=async()=>{b.disabled=true;await persistNow();location.reload()};document.body.appendChild(b)}
 
 /* ---------- utilidades ---------- */
 function modal(html,onclose){
@@ -687,7 +709,7 @@ function setlistView(){
   const ids=evSongs(e);
   h+='<select id="set-ev">'+all.map(x=>'<option value="'+x.id+'"'+(x.id===e.id?' selected':'')+'>'+esc((x.date?dparts(x.date).d+' '+dparts(x.date).m+' · ':'')+(x.name||'Sin nombre'))+'</option>').join('')+'</select>'
     +'<div class="card" style="margin:14px 0"><h2>'+ic('list')+'<span>'+esc(e.name||'Evento')+'</span></h2>'
-    +'<p class="mu" style="margin:0 4px 8px">'+(e.date?esc(fmtDate(e.date))+(e.time?' · '+esc(e.time)+' hs':''):'Sin fecha')+(e.place?' · '+esc(e.place):'')+' · letra '+(e.ver==='reh'?'de ensayo':'limpia')+'</p>'
+    +'<p class="mu" style="margin:0 4px 8px">'+(e.date?esc(fmtDate(e.date))+(e.time?' · '+esc(e.time)+' hs':''):'Sin fecha')+(e.place?' · '+esc(e.place):'')+'</p>'
     +(ids.length?'<div class="sortl" data-sort="ev" data-ev="'+e.id+'">'+ids.map((id,i)=>'<div class="item" data-i="'+i+'"><span class="num">'+(i+1)+'</span><div class="t" data-a="open" data-id="'+id+'" data-ev="'+e.id+'"><b>'+esc(S.songs[id].title)+'</b><small>'+esc(S.songs[id].genre||'')+'</small></div><button class="grip" aria-label="Arrastrar para ordenar">'+ic('grip')+'</button></div>').join('')+'</div>':'<div class="empty">Este evento no tiene canciones.</div>')
     +'</div>'+(ids.length?'<button class="pri" style="width:100%;min-height:56px;font-size:18px" data-a="ev-stage" data-id="'+e.id+'">'+ic('full')+' Modo escenario</button>':'')
     +'<p class="row"><button style="flex:1" data-a="open-ev" data-id="'+e.id+'">'+ic('edit')+' Editar evento</button><button style="flex:1" data-a="share-ev" data-id="'+e.id+'">'+ic('share')+' Compartir</button></p></div>'+navBar();
@@ -710,7 +732,7 @@ function settingsView(){
   +(!isStandalone()?'<div class="card" style="margin:0 0 14px"><h2>'+ic('dl')+'<span>Instalar</span></h2>'+(installEv?'<button class="pri" style="width:100%" data-a="install">Instalar la app en este aparato</button>':isIOS?'<p class="mu" style="margin:0 4px">En iPhone o iPad: tocá <b>Compartir</b> y después <b>Agregar a inicio</b>.</p>':'<p class="mu" style="margin:0 4px">Desde el menú del navegador, elegí <b>Instalar app</b> o <b>Agregar a pantalla de inicio</b>.</p>')+'</div>':'')
   +'<p><button style="width:100%" data-a="nov">✨ Ver novedades</button></p>'
   +'<div class="card" style="margin:0 0 14px"><h2>'+ic('power')+'<span>Salir</span></h2><p class="mu" style="margin:0 4px 10px">Mientras la app está abierta la pantalla no se apaga. Al salir, el celular vuelve a bloquearse solo.</p><button style="width:100%" data-a="quit">'+ic('power')+' Salir de Albores</button></div>'
-  +'<p class="mu" style="text-align:center">Albores · '+songs().length+' canciones · '+events().length+' eventos · '+contacts().length+' contactos'+(store==='error'?'<br>⚠️ Hubo un problema al guardar':'')+'</p>'
+  +'<p class="mu" style="text-align:center">Albores · <b>versión '+NOVE[0].v.slice(1)+'</b> · '+songs().length+' canciones · '+events().length+' eventos · '+contacts().length+' contactos'+(store==='error'?'<br>⚠️ Hubo un problema al guardar':'')+'</p>'
   +'</div>'+navBar();
 }
 function comboEditView(){
@@ -749,6 +771,11 @@ function editView(){
 /* dibujos: puntos en "em" del texto, así acompañan al tamaño de letra */
 /* Novedades: lo más nuevo arriba. Al publicar una versión, sumar aquí lo que cambió (en palabras simples). */
 const NOVE=[
+  {v:'v14',f:'Diciembre 2026 · versión 14',t:['✏️ Ahora se puede <b>dibujar en toda la hoja</b>, también en los márgenes y debajo de la letra.',
+    '🎤 En <b>pantalla completa</b> se ve la letra <b>con tus marcas</b>. Si no marcaste nada, la del grupo. En el menú podés pasar a la limpia.',
+    '❌ Para salir de pantalla completa, tocá la <b>✕</b> de arriba. Se fue la leyenda que molestaba.',
+    '☁️ La nube <b>vuelve a conectarse</b> cuando se corta la señal y regresa.',
+    '✨ Cuando haya una versión nueva aparece un botón dorado: <b>tocás Actualizar</b> y listo.']},
   {v:'v13',f:'Diciembre 2026',t:['🌞 La pantalla <b>no se apaga</b> mientras la app está abierta. Para que el celular descanse, usá <b>Salir</b> (en el menú ☰ o en Ajustes).',
     '⠿ Para cambiar el orden de las canciones (evento, Setlist y collage), <b>apoyá el dedo en ⠿ y arrastrá</b>.',
     '🖍️ Nuevo <b>cuadro resaltador</b>: pinta la letra con un color transparente.',
@@ -769,7 +796,7 @@ function novedades(auto){
     try{localStorage.setItem(NK,ult)}catch(e){}
     if(!visto&&!songs().length)return; // instalación nueva: no hay nada "nuevo" que contar
   }
-  const lst=auto?NOVE.slice(0,1):NOVE;
+  const nv=x=>+String(x).slice(1)||0,lst=!auto?NOVE:visto?NOVE.filter(n=>nv(n.v)>nv(visto)):NOVE.slice(0,2);if(!lst.length)return;
   const m=modal('<div class="nov"><h2>'+(auto?'✨ Novedades de Albores':'Novedades')+'</h2>'+lst.map(n=>'<h3>'+esc(n.f)+'</h3><ul>'+n.t.map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('')+'<p><button class="pri" style="width:100%" data-close>¡Entendido!</button></p></div>');
   m.el.querySelector('[data-close]').onclick=m.close;m.el.classList.add('nov-ov');
 }
@@ -795,7 +822,9 @@ function pathD(p){if(p.length<2)return'';let d='M'+p[0]+' '+p[1];if(p.length===2
 /* versiones: 'clean' limpia · 'mine' mi ensayo · 'grp' ensayo del grupo ·
    'reh' (eventos y escenario) = mi ensayo, o el del grupo si no tengo uno */
 const lay=(s,v)=>v==='grp'?s.grp:s.reh;
-function resolveVer(s,v){return v==='reh'?(hasL(s.reh)||!hasL(s.grp)?'mine':'grp'):v}
+const hasM=l=>!!(l&&(l.draw.length||l.text!=null));
+// 'reh' = la versión marcada: Mía, si no Grupo, si no la limpia. 'rehg' = lo mismo, pero primero Grupo
+function resolveVer(s,v){if(v!=='reh'&&v!=='rehg')return v;const o=v==='reh'?['mine','grp']:['grp','mine'];return o.find(x=>hasM(x==='mine'?s.reh:s.grp))||'clean'}
 function saveLay(s,v){if(v==='grp')save(s);else saveMine(s)}
 const parts=s=>(s.combo||[]).map(i=>S.songs[i]).filter(p=>p&&!p.deleted);
 /* acordes: {l: renglón, c: letra del renglón, r: nota 0-11 (0 = Do), q: tipo ('', 'm', '7'…)} pegados a la letra limpia */
@@ -905,7 +934,6 @@ function eventView(){
   +'<label class="f">Organizador</label><select id="e-org"><option value="">— Ninguno —</option>'+contacts().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>'<option value="'+c.id+'"'+(org&&org.id===c.id?' selected':'')+'>'+esc(c.name)+(c.role?' · '+esc(c.role):'')+'</option>').join('')+'</select>'
   +(org&&waNum(org.phone)?'<p><a class="link" style="display:inline-flex;gap:6px;align-items:center;text-decoration:none" href="https://wa.me/'+waNum(org.phone)+'" target="_blank" rel="noopener">'+ic('wa')+' Escribirle a '+esc(org.name)+'</a></p>':'')
   +'<label class="f">Notas</label><textarea id="e-notes" style="min-height:70px" placeholder="Ej: llegar 20:00 para probar sonido">'+esc(e.notes)+'</textarea>'
-  +'<label class="f">Letra en el escenario</label><div class="seg"><button data-a="ev-ver" data-v="clean" class="'+(e.ver!=='reh'?'on':'')+'">Limpia</button><button data-a="ev-ver" data-v="reh" class="'+(e.ver==='reh'?'on':'')+'">Ensayo</button></div>'
   +'<div class="h">Setlist · '+ids.length+' canciones</div>'
   +(ids.length?'<div class="sortl" data-sort="ev" data-ev="'+e.id+'">'+ids.map((id,i)=>'<div class="item" data-i="'+i+'"><span class="num">'+(i+1)+'</span><div class="t" data-a="open" data-id="'+id+'" data-ev="'+e.id+'"><b>'+esc(S.songs[id].title)+'</b><small>'+esc(S.songs[id].genre||'')+'</small></div><button class="ghost sq danger" data-a="rm" data-i="'+i+'" aria-label="Quitar">'+ic('x')+'</button><button class="grip" aria-label="Arrastrar para ordenar">'+ic('grip')+'</button></div>').join('')+'</div><p class="mu" style="margin:2px 4px 0;font-size:13px">Para cambiar el orden, arrastrá desde ⠿</p>':'<div class="empty">Este evento no tiene canciones todavía.</div>')
   +'<p><button class="pri" data-a="pick" style="width:100%">'+ic('plus')+' Agregar canciones</button></p>'
@@ -922,6 +950,7 @@ function render(keepAuto){
   else if(ui.view==='stage')stageAfter();
   if(ui.focus){ui.focus=false;const q=$('#q');if(q)q.focus()}
   document.querySelectorAll('#app [data-sort]').forEach(sortable);
+  avisoVersion();
 }
 /* ordenar arrastrando desde ⠿ (también con el mouse) */
 function sortable(list){
@@ -970,7 +999,9 @@ let cur=null,curEl=null;
 function setupDraw(){
   sizeSvgs();const w=$('#wrap .dw');if(!w)return;
   w.classList.toggle('drawing',ui.tool!=='move'&&ui.tool!=='chord');
-  const svg=w.querySelector('svg');svg.oncontextmenu=e=>e.preventDefault();
+  // se escucha en toda la hoja (#wrap), no solo sobre el texto: si no, los márgenes quedan muertos
+  cur=null;curEl=null;const svg=$('#wrap');if(!svg.classList.contains('tooling'))return;
+  svg.oncontextmenu=e=>e.preventDefault();
   let py=null;
   svg.ontouchstart=e=>{if(e.touches.length===2){if(cur&&!cur.erase&&curEl)curEl.remove();cur=null;curEl=null;py=(e.touches[0].clientY+e.touches[1].clientY)/2}};
   svg.ontouchmove=e=>{if(e.touches.length===2&&py!==null){e.preventDefault();const y=(e.touches[0].clientY+e.touches[1].clientY)/2;window.scrollBy(0,py-y);py=y}};
@@ -980,12 +1011,12 @@ function setupDraw(){
 function emPt(e){const w=$('#wrap .dw'),b=w.getBoundingClientRect(),fs=parseFloat(getComputedStyle(w).fontSize);return[+((e.clientX-b.left)/fs).toFixed(3),+((e.clientY-b.top)/fs).toFixed(3)]}
 function pd(e){
   if(ui.tool==='move'||ui.tool==='chord')return;e.preventDefault();
-  if(!e.isPrimary||cur)return;try{e.target.setPointerCapture(e.pointerId)}catch(x){}
+  if(!e.isPrimary||cur||e.button>0)return;try{$('#wrap').setPointerCapture(e.pointerId)}catch(x){}
   const p=emPt(e),s=S.songs[ui.songId],l=lay(s,ui.ver);
   if(ui.tool==='erase'){cur={erase:true,mics:[]};erase(p);return}
   const add=t=>{l.draw.push(t);saveLay(s,ui.ver);$('#wrap .dw svg g').innerHTML=svgPaths(l.draw)};
   if(ui.tool==='line'){const w=$('#wrap .dw'),fs=parseFloat(getComputedStyle(w).fontSize);add({k:'line',c:ui.color,p:[0,p[1],+(w.scrollWidth/fs).toFixed(2),p[1]]});return}
-  if(ui.tool==='tag'){add({k:'tag',c:ui.color,t:ui.tag,p});return}
+  if(ui.tool==='tag'){const W=$('#wrap').getBoundingClientRect(),d=$('#wrap .dw'),fs=parseFloat(getComputedStyle(d).fontSize);p[0]=+Math.min(p[0],(W.right-6-d.getBoundingClientRect().left)/fs-tagW(ui.tag)).toFixed(3);add({k:'tag',c:ui.color,t:ui.tag,p});return}
   if(ui.tool==='mic'){ui.tool='move';
     if(ui.place){const id=ui.place;ui.place=null;l.draw=l.draw.filter(t=>!(t.k==='mic'&&t.rec===id));add({k:'mic',rec:id,p});keep(true);toast('🎤 Marca puesta');return}
     keep(true);startRec(p);return}
@@ -1111,14 +1142,14 @@ function tick(t){
 /* ---------- pantalla completa / escenario ---------- */
 function stageTheme(){try{return localStorage.getItem(LST)||'dark'}catch(e){return'dark'}}
 function stIds(){const r=readerIds();return r.length&&r.includes(ui.songId)?r:[ui.songId]}
-function stVer(){const ev=ui.fromEvent&&S.events[ui.fromEvent];return ev?(ev.ver==='reh'?'reh':'clean'):ui.ver}
+function stVer(){return ui.view==='reader'&&ui.ver==='grp'?'rehg':'reh'}
 function menuHtml(){
   const st=ui.st,sc=st.mode==='scroll',dark=stageTheme()==='dark';
   const B=(a,l,on,v)=>'<button data-a="'+a+'"'+(v!==undefined?' data-v="'+v+'"':'')+' class="'+(on?'on':'')+'">'+l+'</button>';
   return '<div id="fm-t" style="text-align:center;margin-bottom:6px;font-weight:600">'+esc(S.songs[st.ids[st.idx]].title)+(st.ids.length>1?' <span class="mu">('+(st.idx+1)+'/'+st.ids.length+')</span>':'')+'</div>'
   +'<div class="seg">'+B('st-theme','☀️ Claro',!dark,'light')+B('st-theme','🌙 Oscuro',dark,'dark')+'</div>'
   +'<div class="seg">'+B('st-mode','Ver entera',!sc,'fit')+B('st-mode','Auto-scroll',sc,'scroll')+'</div>'
-  +'<div class="seg">'+B('st-ver','Limpia',st.ver!=='reh','clean')+B('st-ver','Ensayo',st.ver==='reh','reh')+'</div>'
+  +'<div class="seg">'+B('st-ver','Con marcas',st.ver!=='clean','reh')+B('st-ver','Limpia',st.ver==='clean','clean')+'</div>'
   +'<div class="seg">'+B('st-ch','🎸 Con acordes',chordsOn(),'1')+B('st-ch','Sin acordes',!chordsOn(),'0')+'</div>'
   +(sc?'<div class="seg">'+B('st-play',ui.auto?ic('pause')+' Pausa':ic('play')+' Seguir')+B('st-spd','🐢',false,-5)+'<span class="mu" style="min-width:28px;text-align:center">'+ui.speed+'</span>'+B('st-spd','🐇',false,5)+'</div>':'')
   +'<div class="seg">'+B('st-fs','A−',false,-2)+(sc?'':B('st-auto','Ajustar',!st.fs))+B('st-fs','A+',false,2)+'</div>'
@@ -1130,12 +1161,12 @@ function stageView(){
   const st=ui.st,cls='stg'+(stageTheme()==='light'?' light':'');let body;
   if(st.mode==='fit'){const s=S.songs[st.ids[st.idx]];body='<div id="st" class="'+cls+' fit"><div id="fb" class="'+(s.align==='center'?'ac':'')+'"><h2>'+esc(s.title)+'</h2>'+textBlock(s,st.ver)+'</div></div>'}
   else body='<div id="st" class="'+cls+' scr">'+st.ids.map((id,i)=>{const s=S.songs[id];return '<section data-i="'+i+'" class="'+(s.align==='center'?'ac':'')+'"><h2 style="font-size:'+Math.round(ui.sfs*.75)+'px">'+esc(s.title)+'</h2><div style="font-size:'+ui.sfs+'px">'+textBlock(s,st.ver)+'</div></section>'}).join('')+'<div class="endmk">· · ·</div></div>';
-  return body+'<div id="fm" class="fm'+(st.menu?' show':'')+'">'+menuHtml()+'</div>';
+  return body+'<button class="stx" data-a="back" aria-label="Salir de pantalla completa">'+ic('x')+'</button><div id="fm" class="fm'+(st.menu?' show':'')+'">'+menuHtml()+'</div>';
 }
 function doFit(){
   const st=$('#st'),box=$('#fb');if(!st||!box)return;
   const cs=getComputedStyle(st),W=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),H=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
-  const reh=ui.st.ver==='reh';
+  const cs0=S.songs[ui.st.ids[ui.st.idx]],reh=resolveVer(cs0,ui.st.ver)!=='clean';
   box.style.width=W+'px';box.style.columnGap='44px';box.style.columnFill='auto';
   // tamaño elegido a mano: una columna y se puede desplazar
   if(ui.st.fs){box.style.columnCount=1;box.style.height='auto';box.style.fontSize=ui.st.fs+'px';st.style.overflowY='auto';sizeSvgs(box);return}
@@ -1146,6 +1177,11 @@ function doFit(){
   const best=c=>{let lo=8,hi=90;for(let i=0;i<14;i++){const m=(lo+hi)/2;if(fits(m,c))lo=m;else hi=m}return lo};
   let c=1,f=best(1);
   if(!reh&&W>=640&&f<28&&!S.songs[ui.st.ids[ui.st.idx]].combo){const f2=best(2);if(f2>f*1.2){c=2;f=f2}}
+  const g=reh&&box.querySelector('.dov g'),bb=g&&g.childElementCount?g.getBBox():null;
+  if(bb&&bb.width+bb.height>0){
+    const dw=box.querySelector('.dw'),sr=st.getBoundingClientRect(),entra=fs=>{fits(fs,1);const r=dw.getBoundingClientRect();return r.left+bb.x*fs>=sr.left+2&&r.left+(bb.x+bb.width)*fs<=sr.right-2&&r.top+(bb.y+bb.height)*fs<=sr.bottom-2};
+    if(!entra(f)){let lo=f*.75,hi=f;for(let i=0;i<9;i++){const m=(lo+hi)/2;if(entra(m))lo=m;else hi=m}f=lo}
+  }
   fits(f,c);sizeSvgs(box);
 }
 function curStageIdx(){
@@ -1167,7 +1203,6 @@ function stageAfter(){
     ui.st.menu=!ui.st.menu;$('#fm').classList.toggle('show',ui.st.menu)});
   st.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
   st.addEventListener('touchend',e=>{if(ui.st.mode!=='fit'||x0===null||ui.st.ids.length<2||Date.now()-lastPinch<500||e.touches.length)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>70){sw=Date.now();stStep(dx<0?1:-1)}});
-  if(ui.st.hint){ui.st.hint=false;const h=document.createElement('div');h.className='hint';h.textContent=ui.st.ids.length>1?'Toque a la derecha: siguiente · izquierda: anterior · centro: menú · dos dedos: tamaño':'Tocá para ver el menú · dos dedos: tamaño';document.body.appendChild(h);setTimeout(()=>h.remove(),3500)}
 }
 function stageFsLive(f){
   if(ui.st.mode==='fit'){const st=$('#st'),box=$('#fb');if(!box)return;box.style.columnCount=1;box.style.height='auto';box.style.fontSize=f+'px';st.style.overflowY='auto'}
@@ -1191,7 +1226,7 @@ function stStep(d){
 function enterStage(){
   stopAuto();const ids=stIds();if(!ids.length)return;
   try{const d=document.documentElement;if(d.requestFullscreen)d.requestFullscreen().catch(()=>{})}catch(e){}
-  enter('stage',{st:{mode:'fit',ids,idx:Math.max(0,ids.indexOf(ui.songId)),menu:false,hint:true,ver:stVer()}});
+  enter('stage',{st:{mode:'fit',ids,idx:Math.max(0,ids.indexOf(ui.songId)),menu:false,ver:stVer()}});
 }
 
 /* ---------- compartir evento ---------- */
@@ -1313,7 +1348,7 @@ const A={
   open:t=>{const ev=t.dataset.ev||null,e=ev&&S.events[ev];
     const ctx=[];if(!ev)document.querySelectorAll('#app [data-a="open"]').forEach(x=>{if(!x.dataset.ev&&!ctx.includes(x.dataset.id))ctx.push(x.dataset.id)});
     if(!ev&&ui.view==='home'){const all=songs().sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||byTitle(a,b)).map(s=>s.id);ctx.length=0;ctx.push(...all)}
-    enter('reader',{songId:t.dataset.id,fromEvent:ev,ctx:ev?null:ctx,ver:e&&e.ver==='reh'?resolveVer(S.songs[t.dataset.id],'reh'):'clean'})},
+    enter('reader',{songId:t.dataset.id,fromEvent:ev,ctx:ev?null:ctx,ver:e?resolveVer(S.songs[t.dataset.id],'reh'):'clean'})},
   goto:t=>{if(!t.dataset.id)return;ui.songId=t.dataset.id;ui.tool='move';render();window.scrollTo(0,0)},
   ver:t=>{ui.ver=t.dataset.v;ui.tool='move';keep(true)},
   tool:t=>{const v=t.dataset.v;ui.tool=v==='chord'&&ui.tool==='chord'?'move':v;ui.place=null;ui.pal=false;keep(true)},
@@ -1363,7 +1398,6 @@ const A={
   'st-prev':()=>stStep(-1),'st-next':()=>stStep(1),
   'new-ev':()=>{const e=newEvent('');enter('event',{eventId:e.id})},
   'open-ev':t=>enter('event',{eventId:t.dataset.id}),
-  'ev-ver':t=>{const e=S.events[ui.eventId];e.ver=t.dataset.v;save(e);keep()},
   up:t=>{const e=S.events[ui.eventId],ids=evSongs(e),i=+t.dataset.i;if(i>0){[ids[i-1],ids[i]]=[ids[i],ids[i-1]];e.songs=ids;save(e);keep()}},
   down:t=>{const e=S.events[ui.eventId],ids=evSongs(e),i=+t.dataset.i;if(i<ids.length-1){[ids[i+1],ids[i]]=[ids[i],ids[i+1]];e.songs=ids;save(e);keep()}},
   rm:t=>{const e=S.events[ui.eventId],ids=evSongs(e);ids.splice(+t.dataset.i,1);e.songs=ids;save(e);keep()},
@@ -1432,7 +1466,11 @@ document.addEventListener('change',e=>{
 });
 
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
-  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    mirarVersion();let t=Date.now();
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-t>6e4){t=Date.now();reg.update().catch(()=>{})}});
+  }).catch(()=>{})});
+  navigator.serviceWorker.addEventListener('controllerchange',mirarVersion);
 }
 boot();
 })();

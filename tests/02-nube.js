@@ -1,6 +1,6 @@
 // Nube del grupo y grabaciones: dos celulares contra un Firebase simulado con las mismas reglas de seguridad.
 const fs = require('fs');
-const { SHOTS, sleep, ok, iniciar, celular, click, texto, cargarDatos, abrirCancion, terminar, path } = require('./comun');
+const { SHOTS, sleep, ok, iniciar, celular, click, texto, hasta, cargarDatos, abrirCancion, terminar, path } = require('./comun');
 const FAKE = fs.readFileSync(path.join(__dirname, 'fakefb.js'), 'utf8');
 const DUENO = 'dueno@albores.test';
 
@@ -88,18 +88,18 @@ const cuantos = p => [...DB.keys()].filter(k => padre(k) === p).length;
 
   // grabaciones
   await abrirCancion(B, 's01'); await click(B, '[data-a="ver"][data-v="grp"]');
-  await click(B, '.recs [data-a="rec"]'); await sleep(3000);
-  ok('graba y muestra el reloj', /0:0[2-4]/.test(await B.$eval('#rt', e => e.textContent)));
+  await click(B, '.recs [data-a="rec"]');
+  ok('graba y muestra el reloj', await B.waitForFunction(() => /0:0[2-9]/.test((document.querySelector('#rt') || {}).textContent), { timeout: 15000 }).then(() => true, () => false));
   await B.$eval('.ov', o => o.click()); await sleep(200);
   ok('un toque afuera no corta la grabación', !!(await B.$('#rt')));
-  await click(B, '#rs'); await sleep(1500);
+  await click(B, '#rs'); await hasta(B, () => document.querySelector('.recs [data-rid]'));
   ok('la grabación aparece en la lista', (await texto(B, '.recs')).includes('Grabación 1'));
   await click(B, '.recs [data-a="rec-play"]'); await sleep(800);
   ok('B la escucha', await B.$eval('#player audio', a => !a.paused).catch(() => false));
   await sleep(2500);
   ok('el audio se subió a la nube', [...DB.keys()].some(k => k.startsWith('audio/')));
   await abrirCancion(A, 's01'); await click(A, '[data-a="ver"][data-v="grp"]');
-  await click(A, '.recs [data-a="rec-play"]'); await sleep(1500);
+  await hasta(A, () => document.querySelector('.recs [data-a="rec-play"]')); await click(A, '.recs [data-a="rec-play"]'); await hasta(A, () => (document.querySelector('#player audio') || {}).duration > 1);
   ok('A la baja y la escucha', await A.$eval('#player audio', a => a.duration > 1).catch(() => false));
   await click(A, '#player button');
   await click(B, '.recs [data-a="rec-name"]'); await B.$eval('#rn', i => { i.value = 'Arreglo intro guitarra'; }); await click(B, '#rok'); await sleep(2500);
@@ -114,6 +114,21 @@ const cuantos = p => [...DB.keys()].filter(k => padre(k) === p).length;
   ok('al reabrir sigue conectado', (await texto(B, '.card')).includes('Sincronizado'));
   await B.screenshot({ path: path.join(SHOTS, '02-ajustes-nube.png') });
   ok('no quedan cambios sin subir', (await S(A, () => window.__S())).meta && (await S(A, () => Object.values(window.__S().meta.pend).reduce((n, o) => n + Object.keys(o).length, 0))) === 0);
+
+  // se corta la señal con la app abierta y vuelve
+  const espera = (pg, t) => pg.waitForFunction(t => document.querySelector('.card').innerText.includes(t), { timeout: 8000 }, t).then(() => true, () => false);
+  await B.setOfflineMode(true);
+  ok('sin señal lo avisa', await espera(B, 'Sin señal'));
+  await B.setOfflineMode(false);
+  ok('al volver la señal se reconecta solo', await espera(B, 'Sincronizado'));
+  await abrirCancion(A, 's02'); await click(A, '[data-a="ver"][data-v="grp"]');
+  await A.$eval('#r-notes', t => { t.value = 'Después del corte'; t.dispatchEvent(new Event('input', { bubbles: true })); });
+  ok('después del corte siguen llegando los cambios', await B.waitForFunction(() => window.__S().songs.s02.grp.notes === 'Después del corte', { timeout: 10000 }).then(() => true, () => false));
+  ok('el corte queda anotado en Ajustes', (await B.$eval('.card details', d => d.textContent)).includes('Sin señal'));
+  // el celular pierde la cuenta de Google
+  await B.evaluate(() => localStorage.setItem('__fbUser', 'null')); await B.reload({ waitUntil: 'networkidle0' }); await sleep(500);
+  await click(B, '.nav [data-v="settings"]');
+  ok('si se pierde la cuenta, explica por qué y ofrece entrar', (await texto(B, '.card')).includes('perdió la cuenta') && !!(await B.$('[data-a="cl-in"]')));
 
   await terminar(b, srv, [A, B]);
 })().catch(e => { console.error(e); process.exit(1); });
