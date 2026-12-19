@@ -2,6 +2,11 @@
 
 Lo más nuevo arriba. El número de versión es el que figura en `sw.js` (`albores-vN`).
 
+## v16 — 2026-12-19 · Marcas enganchadas al renglón
+- Las marcas (cuadros, etiquetas, dibujos, 🎤) siguen a su renglón cuando los acordes separan la letra: con 🎸 abierto y al agregar o quitar acordes. Antes quedaban corridas.
+- También acompañan el cambio entre centrada e izquierda.
+- Por dentro: se guardan sin contar el lugar de los acordes, con `m` (alineación al dibujar). Las anteriores se convierten solas al abrir la app.
+
 ## v15 — 2026-12-18 · Sin el cartel de Chrome
 - **Pantalla completa** ya no usa la pantalla completa del navegador, que mostraba "Para salir de la pantalla completa…" sobre la letra. Queda visible la barra de estado del celular.
 - Los avisitos de abajo ya no impiden dibujar en esa zona mientras están a la vista.

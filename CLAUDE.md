@@ -19,7 +19,7 @@ App de letras de canciones del grupo de folklore **Albores**: repertorio, evento
 - Nube: **Firebase** (proyecto `alboresapp`): ingreso con Google y Firestore. Se carga desde gstatic solo si el usuario entró a la nube.
   - Colecciones: `songs`, `events`, `contacts`, `members/{email}`, `audio/{id}` y, por usuario, `users/{uid}/mine/{songId}` y `users/{uid}/audio/{id}`.
   - Lo compartido se guarda con `save()` (campo `upd`); lo personal (mi ensayo, favoritas, tamaño de letra) con `saveMine()` (campo `mupd`). Gana la versión más nueva.
-- Cada letra tiene tres versiones: **Limpia**, **Grupo** (`s.grp`, compartida) y **Mía** (`s.reh`, personal). Dibujos, pegatinas, recuadros y marcas 🎤 van en `draw` de cada versión, en unidades "em" para que acompañen al tamaño de letra.
+- Cada letra tiene tres versiones: **Limpia**, **Grupo** (`s.grp`, compartida) y **Mía** (`s.reh`, personal). Dibujos, pegatinas, recuadros y marcas 🎤 van en `draw` de cada versión, en unidades "em" para que acompañen al tamaño de letra. Se guardan como si no hubiera acordes y con la alineación del momento (`m`); `verMarcas()` las lleva a su renglón actual y `guardarMarca()` hace lo inverso. Si se cambia el alto de renglón en el CSS, cambiar también `REN` y `AIRE`.
 - **Acordes**: en la canción, `s.ch=[{l,c,r,q}]` (renglón, letra, nota 0-11 con 0 = Do, tipo) y tono `s.key={r,m}`. Siempre cifrado Do, Re, Mi… (nunca C, D, E). Mostrar u ocultar es personal (`localStorage letras.acordes`).
 - Un **collage** es una canción con `combo: [ids]` (2 a 4 canciones).
 
@@ -38,4 +38,5 @@ App de letras de canciones del grupo de folklore **Albores**: repertorio, evento
 - `05-novedades.js`: la pantallita de Novedades aparece una sola vez y se puede volver a ver en Ajustes.
 - `04-pantalla-orden-acordes.js`: pantalla prendida y Salir, ordenar arrastrando, cuadro resaltador y acordes.
 - `06-hoja-escenario-version.js`: dibujar en toda la hoja (márgenes incluidos), pantalla completa con marcas y aviso de versión nueva.
-- Al agregar una función nueva, sumarle chequeos a la prueba que corresponda (o una nueva `07-...js`).
+- `07-marcas-ancladas.js`: las marcas siguen a su renglón con acordes, alineación, tamaño, pantalla completa, collage y marcas viejas.
+- Al agregar una función nueva, sumarle chequeos a la prueba que corresponda (o una nueva `08-...js`).
